@@ -43,3 +43,34 @@ Prioritise independently implemented, read-only or practice-oriented features: e
 ## Licensing item still open
 
 BedrockTools' README currently identifies GPL-3.0, while its checked-in LICENSE text is MIT. Resolve this inconsistency with the actual upstream rights holder before publishing a combined redistribution. Keep all third-party notices and dependency licences intact.
+
+## Additional fork and archive audit
+
+Date: 2026-12-01
+
+The following user-accessible forks were checked at their current default branches, along with the uploaded `Apollon_Client_ImGui_v4.62_1.21.111.zip` archive.
+
+| Source | Licence / status found | Useful material | Integration decision |
+|---|---|---|---|
+| Uploaded Apollon ImGui archive | No root licence found; README credits ZEFF and says 1.21.50 while the archive name says 1.21.111 | Android NDK/JNI, C++17, ImGui/OpenGL ES layout, category/module organisation | Study concepts only. Its offsets and hooks are version-specific and cannot be trusted on the current Bedrock build. No source/assets copied. |
+| `Xelo-Client` | GPL-3.0 | Android app with native overlay code and modules for FPS, zoom, motion blur, nametag, CPS and hotbar overlays | Useful Android-native feature reference. Its overlay/launcher architecture is not a drop-in BedrockTools module. Any direct code reuse would require GPL-3.0 compliance and notices. |
+| `selaura` | GPL-3.0 | Small C++ runtime/framework, event system, hooks, Minecraft renderer API wrappers | Useful API/runtime reference, but the inspected tree is small and mainly exposes Windows platform code; not a ready Android module collection. |
+| `CaramelClient` | Apache-2.0 | Pure trajectory and hit-timing solvers, camera projection helpers, readiness/self-test and overlay lifecycle patterns | Best source for isolated, testable algorithm/design ideas. Its Java overlay/launcher modules are not directly loadable by BedrockTools; preserve Apache notices for any copied code. |
+| `WClient` | GPL-3.0; README describes the repository as a legacy archive | Kotlin modules for crosshair, target HUD, minimap, network info, coordinates, speed, keystrokes and world state | Good feature inventory; Kotlin implementation does not plug into the C++ native module runtime. Avoid its automated combat/movement modules. |
+| `LuminaClient` | GPL-3.0 | Large protocol/network stack, relay code, Android ImGui/native hook components | More useful for understanding proxy/network architecture than for adding in-process HUD modules. Not a safe drop-in. |
+| `Baritone-bedrock` | Includes `LICENSE-Baritone` and third-party notices | C++ pathfinding/navigation project | Separate scope from a PvP HUD client; do not fold it into public-server features. |
+| `minecraft-bedrock-hacked-client` | No root licence file found in the inspected tree | Windows PowerShell training/dashboard concept with session stats and profiles | Not Android native client code; concepts only unless a licence is clarified. |
+
+### Cross-check applied to Projectile Trajectory Preview
+
+CaramelClient's Apache-2.0 `TrajectorySolver` provided a useful independent reference for per-projectile physics and bounded trajectory sampling. BedrockTools' existing native preview was adjusted to distinguish the steeper snowball/egg arc from the pearl arc, apply gravity before drag in each tick, and stop tracing after a 96-block flight distance. The Aether Gold description now explicitly says that the preview assumes full bow/crossbow charge and does not model entity collisions or exact charge state.
+
+This is still an estimate, not a game-verified trajectory model. The current native interface does not expose the live bow draw value, and the current collision pass samples solid-block occupancy rather than exact projectile/entity collision shapes. Runtime testing on the target Minecraft build remains required.
+
+### Candidate strategy
+
+1. Keep BedrockTools as the native runtime/module base and leave the existing LeviLauncher host alone.
+2. Prefer isolated algorithms from clearly licensed sources, ported into BedrockTools' existing C++ event/render/config APIs with required notices.
+3. Treat GPL-3.0 sources as references unless the project intentionally adopts compatible GPL distribution terms.
+4. Do not copy Apollon code, assets, icons, fonts, branding or distinctive UI artwork without permission from the original rights holder.
+5. Prioritise read-only HUDs, local practice/trajectory feedback, performance diagnostics and configuration reliability. Do not import automated attacks or server-evasion features.
