@@ -41,22 +41,20 @@ ComboDisplay::ComboDisplay()
 }
 
 ComboDisplay::~ComboDisplay() {
+    if (m_tickSubscription) bedrocktools::events::bus().unsubscribe(m_tickSubscription);
+    if (m_attackSubscription) bedrocktools::events::bus().unsubscribe(m_attackSubscription);
     if (g_comboDisplay == this) g_comboDisplay = nullptr;
 }
 
 void ComboDisplay::onAttack() {
-    auto now = std::chrono::high_resolution_clock::now();
-
-    if (Combo < 0) {
+    const auto now = std::chrono::high_resolution_clock::now();
+    if (Combo <= 0 || m_lastHitTime.time_since_epoch().count() == 0 ||
+        now - m_lastHitTime > std::chrono::milliseconds(480)) {
         Combo = 1;
-        m_lastHitTime = now;
-        return;
+    } else {
+        ++Combo;
     }
-
-    if (now - m_lastHitTime > std::chrono::milliseconds(480)) {
-        Combo++;
-        m_lastHitTime = now;
-    }
+    m_lastHitTime = now;
 }
 
 void ComboDisplay::onHurt() {
@@ -65,11 +63,15 @@ void ComboDisplay::onHurt() {
 }
 
 void ComboDisplay::onInit() {
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { onTickHookCombo(event.player); });
-    
-    bedrocktools::events::bus().subscribe<bedrocktools::events::AttackEvent>([](auto& event) {
-        if (!onAttackHookCombo(event.gameMode, event.target, event.argument2, event.argument3)) event.cancel();
-    });
+    if (m_tickSubscription || m_attackSubscription) return;
+    m_tickSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+        [this](auto& event) {
+            if (enabled) onTickHookCombo(event.player);
+        });
+    m_attackSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::AttackEvent>(
+        [this](auto& event) {
+            if (enabled && event.target) onAttack();
+        });
 }
 
 void ComboDisplay::onEnable() {
@@ -77,6 +79,10 @@ void ComboDisplay::onEnable() {
 
 void ComboDisplay::onDisable() {
     Combo = 0;
+    m_lastHitTime = {};
+    m_lastHurtTime = 0;
+    g_localPlayerNativeCombo = nullptr;
+    submitDrawCommands(moduleId, {});
 }
 
 void ComboDisplay::onFrame() {
@@ -103,7 +109,10 @@ void ComboDisplay::onFrame() {
         Combo = 0;
     }
 
-    if (Combo == 0) return;
+    if (Combo == 0) {
+        submitDrawCommands(moduleId, {});
+        return;
+    }
 
     std::string text = std::string("Combo: ") + std::to_string(Combo);
 

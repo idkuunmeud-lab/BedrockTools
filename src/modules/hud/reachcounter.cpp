@@ -63,6 +63,8 @@ ReachCounterModule::ReachCounterModule()
 }
 
 ReachCounterModule::~ReachCounterModule() {
+    if (m_tickSubscription) bedrocktools::events::bus().unsubscribe(m_tickSubscription);
+    if (m_attackSubscription) bedrocktools::events::bus().unsubscribe(m_attackSubscription);
     if (g_reachCounterMod == this) g_reachCounterMod = nullptr;
 }
 
@@ -73,17 +75,21 @@ void ReachCounterModule::updateReach(float reach) {
 }
 
 void ReachCounterModule::onInit() {
-    
-    uintptr_t getHitResultAddr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LevelGetHitResult);
+    if (m_tickSubscription || m_attackSubscription) return;
+
+    const uintptr_t getHitResultAddr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::LevelGetHitResult);
     if (getHitResultAddr) {
         getHitResultFn = reinterpret_cast<LevelGetHitResultFn>(getHitResultAddr);
     }
-    
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { onTickHook(event.player); });
-    
-    bedrocktools::events::bus().subscribe<bedrocktools::events::AttackEvent>([](auto& event) {
-        if (!onAttackHook(event.gameMode, event.target, event.argument2, event.argument3)) event.cancel();
-    });
+
+    m_tickSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+        [this](auto& event) {
+            if (enabled) onTickHook(event.player);
+        });
+    m_attackSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::AttackEvent>(
+        [this](auto& event) {
+            if (enabled && event.target) onAttackHook(event.gameMode, event.target, event.argument2, event.argument3);
+        });
 }
 
 void ReachCounterModule::onEnable() {
@@ -91,6 +97,8 @@ void ReachCounterModule::onEnable() {
 
 void ReachCounterModule::onDisable() {
     m_currentReach = 0.0f;
+    g_localPlayerNative = nullptr;
+    submitDrawCommands(moduleId, {});
 }
 
 void ReachCounterModule::onFrame() {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Module.hpp"
+#include <bedrocktools/events/EventBus.hpp>
 #include <chrono>
 
 class ComboDisplay : public Module {
@@ -19,7 +20,10 @@ public:
     void onHurt();
 
 private:
+    bedrocktools::events::Subscription m_tickSubscription = 0;
+    bedrocktools::events::Subscription m_attackSubscription = 0;
     int Combo = 0;
+    int m_lastHurtTime = 0;
     std::chrono::high_resolution_clock::time_point m_lastHitTime;
 
     float hudPosX = -1.0f;

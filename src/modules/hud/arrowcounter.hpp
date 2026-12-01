@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Module.hpp"
+#include <bedrocktools/events/EventBus.hpp>
 #include <atomic>
 #include <mutex>
 #include <cstdint>
@@ -11,6 +12,7 @@ namespace bedrocktools::sdk { class Player; }
 class ArrowCounterModule : public Module {
 public:
     ArrowCounterModule();
+    ~ArrowCounterModule() override;
     void onInit() override;
     void onDisable() override;
     void onMenuRegistered() override;
@@ -21,6 +23,7 @@ public:
 private:
     void updateCount(bedrocktools::sdk::Player* player);
     std::atomic<int> m_count{0};
+    bedrocktools::events::Subscription m_subscription = 0;
     std::mutex m_configMutex;
     float hudPosX = 20.0f;
     float hudPosY = 380.0f;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Module.hpp"
+#include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/sdk/Types.hpp>
 #include <chrono>
 
@@ -19,6 +20,8 @@ public:
     void updateReach(float reach);
 
 private:
+    bedrocktools::events::Subscription m_tickSubscription = 0;
+    bedrocktools::events::Subscription m_attackSubscription = 0;
     float m_currentReach = 0.0f;
     std::chrono::high_resolution_clock::time_point m_lastHitTime;
 

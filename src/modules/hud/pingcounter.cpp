@@ -18,7 +18,7 @@ static void _update_hook(void* _this) {
     if (g_pingMod && g_pingMod->enabled) {
         int avgPing = *(int*)((uintptr_t)_this + bedrocktools::sdk::offsets::RakNetConnector::mAvgPing);
         if (avgPing >= 0) {
-            g_pingMod->m_ping = avgPing;
+            g_pingMod->m_ping.store(avgPing, std::memory_order_release);
             g_last_update_time = std::chrono::steady_clock::now();
         }
     }
@@ -42,6 +42,9 @@ PingCounterModule::PingCounterModule()
 }
 
 PingCounterModule::~PingCounterModule() {
+    bedrocktools::hooks::remove(m_patchHandle);
+    m_patchHandle = nullptr;
+    _update_orig = nullptr;
     if (g_pingMod == this) g_pingMod = nullptr;
 }
 
@@ -55,8 +58,8 @@ void PingCounterModule::onInit() {
 
 void PingCounterModule::applyPatch() {
     if (m_patched || !m_patchTarget) return;
-    bedrocktools::hooks::install(m_patchTarget, (void*)_update_hook, (void**)&_update_orig);
-    m_patched = true;
+    m_patchHandle = bedrocktools::hooks::install(m_patchTarget, (void*)_update_hook, (void**)&_update_orig);
+    m_patched = m_patchHandle != nullptr;
 }
 
 void PingCounterModule::onEnable() {
@@ -64,12 +67,14 @@ void PingCounterModule::onEnable() {
 }
 
 void PingCounterModule::onDisable() {
+    m_ping.store(0, std::memory_order_release);
+    submitDrawCommands(moduleId, {});
 }
 
 void PingCounterModule::onFrame() {
     if (!enabled) return;
 
-    std::string text = "Ping: " + std::to_string(m_ping) + " ms";
+    std::string text = "Ping: " + std::to_string(m_ping.load(std::memory_order_acquire)) + " ms";
 
     std::vector<PLModMenu_DrawCommand> cmds;
     

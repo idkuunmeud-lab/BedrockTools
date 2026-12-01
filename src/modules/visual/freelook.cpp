@@ -9,9 +9,14 @@
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/client/ClientInstance.hpp>
+#include <bedrocktools/sdk/input/MoveInput.hpp>
+#include <bedrocktools/sdk/render/LevelRenderer.hpp>
 #include <pl/Logger.hpp>
 #include <pl/ModMenu.hpp>
+#include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
 #include <cstring>
 #include <mutex>
 
@@ -101,6 +106,16 @@ struct Session {
     sdk::Vec3 inputOrientation{};
     bool hasInput = false;
     std::uint16_t inputFlags = 0;
+    sdk::Vec2 cameraLook{};
+    sdk::Vec3 cameraBase{};
+    sdk::Vec3 cameraOffset{};
+    bool hasCameraBase = false;
+    MoveInputState savedMoveInput{};
+    sdk::Vec2 savedMove{};
+    sdk::Vec3 savedDisplacement{};
+    sdk::Vec3 savedDisplacementDelta{};
+    bool hasSavedMoveInput = false;
+    std::chrono::steady_clock::time_point lastMoveTime{};
 };
 
 Session session;
@@ -121,6 +136,104 @@ sdk::Player* localPlayer() {
 bool samePlayer(sdk::Player* player) {
     return player && session.player == player && session.level == player->level() &&
         session.dimension == player->dimension();
+}
+
+sdk::LevelRendererPlayer* localRendererPlayer() {
+    auto* client = static_cast<sdk::ClientInstance*>(core::gamehooks::clientInstance());
+    auto* renderer = client ? client->levelRenderer() : nullptr;
+    return renderer ? renderer->playerRenderer() : nullptr;
+}
+
+void captureCameraBase() {
+    if (session.hasCameraBase) return;
+    if (auto* rendererPlayer = localRendererPlayer()) {
+        session.cameraBase = rendererPlayer->cameraPosition();
+        session.hasCameraBase = true;
+    }
+}
+
+void applyCameraOffset() {
+    if (!session.hasCameraBase) return;
+    if (auto* rendererPlayer = localRendererPlayer()) {
+        rendererPlayer->cameraPosition() = {
+            session.cameraBase.x + session.cameraOffset.x,
+            session.cameraBase.y + session.cameraOffset.y,
+            session.cameraBase.z + session.cameraOffset.z
+        };
+    }
+}
+
+void restoreProcessedMoveInput(sdk::Player* player) {
+    if (!session.hasSavedMoveInput || !samePlayer(player)) return;
+    if (auto* input = sdk::moveInputComponent(player)) {
+        input->mInputState = session.savedMoveInput;
+        input->mMove = session.savedMove;
+        input->mDisplacement = session.savedDisplacement;
+        input->mDisplacementDelta = session.savedDisplacementDelta;
+    }
+    session.hasSavedMoveInput = false;
+}
+
+void updateFreecamMovement(sdk::Player* player) {
+    if (!player || !samePlayer(player)) return;
+    auto* input = sdk::moveInputComponent(player);
+    if (!input) return;
+
+    const auto now = std::chrono::steady_clock::now();
+    float dt = 0.05f;
+    if (session.lastMoveTime.time_since_epoch().count() != 0) {
+        dt = std::chrono::duration<float>(now - session.lastMoveTime).count();
+        dt = std::clamp(dt, 0.0f, 0.12f);
+    }
+    session.lastMoveTime = now;
+
+    const auto& raw = input->mRawInputState;
+    float forward = std::clamp(raw.mAnalogMoveVector.y, -1.0f, 1.0f);
+    float side = -std::clamp(raw.mAnalogMoveVector.x, -1.0f, 1.0f);
+    if (raw.test(MoveInputState::Flag::Up) || raw.test(MoveInputState::Flag::UpLeft) ||
+        raw.test(MoveInputState::Flag::UpRight)) forward = 1.0f;
+    if (raw.test(MoveInputState::Flag::Down) || raw.test(MoveInputState::Flag::DownLeft) ||
+        raw.test(MoveInputState::Flag::DownRight)) forward = -1.0f;
+    if (raw.test(MoveInputState::Flag::Left) || raw.test(MoveInputState::Flag::UpLeft) ||
+        raw.test(MoveInputState::Flag::DownLeft)) side = -1.0f;
+    if (raw.test(MoveInputState::Flag::Right) || raw.test(MoveInputState::Flag::UpRight) ||
+        raw.test(MoveInputState::Flag::DownRight)) side = 1.0f;
+
+    float vertical = 0.0f;
+    if (raw.test(MoveInputState::Flag::Ascend) || raw.test(MoveInputState::Flag::JumpDown)) vertical += 1.0f;
+    if (raw.test(MoveInputState::Flag::Descend) || raw.test(MoveInputState::Flag::SneakDown)) vertical -= 1.0f;
+
+    const float magnitude = std::sqrt(forward * forward + side * side + vertical * vertical);
+    if (magnitude > 1.0f) {
+        forward /= magnitude;
+        side /= magnitude;
+        vertical /= magnitude;
+    }
+
+    constexpr float radiansPerDegree = 0.01745329251994329577f;
+    const float yaw = session.cameraLook.y * radiansPerDegree;
+    const float speed = raw.test(MoveInputState::Flag::SprintDown) ? 14.0f : 7.0f;
+    const float distance = speed * dt;
+    const float forwardX = -std::sin(yaw);
+    const float forwardZ = std::cos(yaw);
+    const float rightX = std::cos(yaw);
+    const float rightZ = std::sin(yaw);
+
+    session.cameraOffset.x += (forwardX * forward + rightX * side) * distance;
+    session.cameraOffset.y += vertical * distance;
+    session.cameraOffset.z += (forwardZ * forward + rightZ * side) * distance;
+
+    if (!session.hasSavedMoveInput) {
+        session.savedMoveInput = input->mInputState;
+        session.savedMove = input->mMove;
+        session.savedDisplacement = input->mDisplacement;
+        session.savedDisplacementDelta = input->mDisplacementDelta;
+        session.hasSavedMoveInput = true;
+    }
+    input->mInputState = {};
+    input->mMove = {};
+    input->mDisplacement = {};
+    input->mDisplacementDelta = {};
 }
 
 void restorePlayer(sdk::Player* player) {
@@ -162,6 +275,8 @@ bool beginSession(sdk::Player* player) {
     session.dimension = player->dimension();
     std::memcpy(session.rotation.data(), rotation, sizeof(session.rotation));
     session.headRotation = getHeadRotation(player);
+    session.cameraLook = session.headRotation;
+    session.lastMoveTime = std::chrono::steady_clock::now();
     if (lastCamera.player == player && lastCamera.level == session.level &&
         lastCamera.dimension == session.dimension) {
         session.camera = lastCamera.camera;
@@ -196,10 +311,13 @@ void updatePlayerDetour(void* camera, void* component, sdk::Player* player) {
         }
         restorePlayer(player);
         restoreInput(player, false);
+        captureCameraBase();
+        applyCameraOffset();
         MotionBlurCaptureCamera(camera, player);
         return;
     }
     if (samePlayer(player)) {
+        restoreProcessedMoveInput(player);
         restorePlayer(player);
         restoreInput(player, true);
         if (camera && session.camera == camera) {
@@ -231,6 +349,7 @@ void turnDeltaDetour(sdk::Player* player, sdk::Vec2* delta) {
     }
     turnDeltaOriginal(player, delta);
     if (active) {
+        session.cameraLook = getHeadRotation(player);
         restorePlayer(player);
         restoreInput(player, false);
     }
@@ -246,6 +365,7 @@ int perspectiveDetour(void* self) {
 void synchronizePlayer(sdk::Player* player) {
     std::lock_guard lock(stateMutex);
     if (!player || (session.player && !samePlayer(player))) {
+        restoreProcessedMoveInput(session.player);
         discardSession(player);
         if (moduleInstance) moduleInstance->resetInput();
         return;
@@ -254,13 +374,29 @@ void synchronizePlayer(sdk::Player* player) {
         restorePlayer(player);
         restoreInput(player, false);
     } else if (samePlayer(player)) {
+        restoreProcessedMoveInput(player);
         restorePlayer(player);
         restoreInput(player, true);
         if (!session.camera) session = {};
     }
 }
 
-constexpr const char* buttonId = "bedrocktools.Freelook.Button";
+void prepareFreecamTick(sdk::Player* player) {
+    std::lock_guard lock(stateMutex);
+    if (!requested() || !beginSession(player)) {
+        restoreProcessedMoveInput(player);
+        return;
+    }
+    updateFreecamMovement(player);
+}
+
+void finishFreecamTick(sdk::Player* player) {
+    std::lock_guard lock(stateMutex);
+    restoreProcessedMoveInput(player);
+    synchronizePlayer(player);
+}
+
+constexpr const char* buttonId = "bedrocktools.Freecam.Button";
 constexpr const char* inactiveSvg = R"svg(<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
 <path fill="#000000" d="M23 0h466v23h-466ZM0 23h47v24h-47ZM465 23h47v24h-47ZM0 47h23v23h-23ZM489 47h23v23h-23ZM0 70h23v23h-23ZM489 70h23v23h-23ZM0 93h23v279h-23ZM489 93h23v279h-23ZM0 372h23v24h-23ZM489 372h23v24h-23ZM0 396h23v23h-23ZM489 396h23v23h-23ZM0 419h23v23h-23ZM489 419h23v23h-23ZM0 442h23v23h-23ZM489 442h23v23h-23ZM0 465h47v24h-47ZM465 465h47v24h-47ZM23 489h466v23h-466Z"/>
 <path fill="#686868" d="M47 23h418v24h-418ZM23 47h466v23h-466ZM23 70h70v23h-70ZM419 70h70v23h-70ZM23 93h47v279h-47ZM442 93h47v279h-47ZM23 372h70v24h-70ZM419 372h70v24h-70ZM23 396h466v23h-466ZM47 419h418v23h-418Z"/>
@@ -297,7 +433,7 @@ constexpr const char* activeSvg = R"svg(<svg viewBox="0 0 512 512" xmlns="http:/
 }
 
 FreelookModule::FreelookModule()
-    : Module("Freelook", "Look around without changing your player's facing or movement direction.") {
+    : Module("Freecam", "Move the camera independently while keeping your player in place. Normal movement controls fly the camera; sprint moves it faster.") {
     moduleInstance = this;
 }
 
@@ -327,7 +463,7 @@ void FreelookModule::onInit() {
     setHeadRotation = reinterpret_cast<HeadRotationSetFn>(memory::resolve(memory::SignatureId::ActorSetHeadRotation));
     if (!update || !turn || !perspective || !getHeadRotation || !setHeadRotation) {
         pl::log::Logger::getOrCreate("BedrockTools").error(
-            "Freelook signatures missing: camera={}, turn={}, perspective={}, headGet={}, headSet={}",
+            "Freecam signatures missing: camera={}, turn={}, perspective={}, headGet={}, headSet={}",
             update, turn, perspective, getHeadRotation != nullptr, setHeadRotation != nullptr);
         return;
     }
@@ -338,7 +474,7 @@ void FreelookModule::onInit() {
     perspectiveHook = hooks::install(reinterpret_cast<void*>(perspective), reinterpret_cast<void*>(perspectiveDetour),
         reinterpret_cast<void**>(&perspectiveOriginal));
     if (!hooksReady()) {
-        pl::log::Logger::getOrCreate("BedrockTools").error("Freelook hook installation failed");
+        pl::log::Logger::getOrCreate("BedrockTools").error("Freecam hook installation failed");
         hooks::remove(perspectiveHook);
         hooks::remove(turnDeltaHook);
         hooks::remove(updatePlayerHook);
@@ -351,10 +487,11 @@ void FreelookModule::onInit() {
         return;
     }
     tickSubscription = events::bus().subscribe<events::LocalPlayerPreTickEvent>([](auto& event) {
+        prepareFreecamTick(event.player);
         synchronizePlayer(event.player);
     }, events::EventPriority::Last);
     postTickSubscription = events::bus().subscribe<events::LocalPlayerTickEvent>([](auto& event) {
-        synchronizePlayer(event.player);
+        finishFreecamTick(event.player);
     }, events::EventPriority::Last);
 }
 
@@ -425,7 +562,7 @@ void FreelookModule::updateButton() {
         launcher::setFreelookOverlayVisible(enabled);
         return;
     }
-    m_buttonRegistered = pl::modmenu::ButtonBuilder(buttonId, "Freelook")
+    m_buttonRegistered = pl::modmenu::ButtonBuilder(buttonId, "Freecam")
         .moduleId(moduleId)
         .modId(core::Runtime::get().modId())
         .label("F")
@@ -444,7 +581,7 @@ void FreelookModule::updateButton() {
         })
         .registerButton();
     if (!m_buttonRegistered) {
-        pl::log::Logger::getOrCreate("BedrockTools").error("Freelook overlay button registration failed");
+        pl::log::Logger::getOrCreate("BedrockTools").error("Freecam overlay button registration failed");
     }
     launcher::setFreelookOverlayVisible(enabled && m_buttonRegistered);
 }

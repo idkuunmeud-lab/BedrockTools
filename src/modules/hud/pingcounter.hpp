@@ -1,6 +1,8 @@
 #pragma once
 
 #include "../Module.hpp"
+#include "core/memory/Hooks.hpp"
+#include <atomic>
 
 class PingCounterModule : public Module {
 public:
@@ -14,12 +16,13 @@ public:
     void loadConfig(const nlohmann::json& j) override;
     void saveConfig(nlohmann::json& j) override;
 
-    int m_ping = 0;
+    std::atomic_int m_ping{0};
 private:
     void applyPatch();
     
     bool m_patched = false;
     void* m_patchTarget = nullptr;
+    bedrocktools::hooks::Handle m_patchHandle = nullptr;
     
     float hudPosX = 20.0f;
     float hudPosY = 140.0f;

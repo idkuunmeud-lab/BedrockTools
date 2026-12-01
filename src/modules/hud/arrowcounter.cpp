@@ -49,9 +49,14 @@ std::uint32_t colorWithOpacity(const std::string& value, float opacity, std::uin
 ArrowCounterModule::ArrowCounterModule()
     : Module("Arrow Counter", "Displays arrows in the main inventory and offhand without double counting.") {}
 
+ArrowCounterModule::~ArrowCounterModule() {
+    if (m_subscription) bedrocktools::events::bus().unsubscribe(m_subscription);
+}
+
 void ArrowCounterModule::onInit() {
     bedrocktools::core::InventoryAccess::get().initialize();
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+    if (m_subscription) return;
+    m_subscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
         [this](auto& event) { updateCount(event.player); }
     );
 }
@@ -64,6 +69,7 @@ void ArrowCounterModule::updateCount(bedrocktools::sdk::Player* player) {
 
 void ArrowCounterModule::onDisable() {
     m_count.store(0, std::memory_order_release);
+    submitDrawCommands(moduleId, {});
 }
 
 void ArrowCounterModule::onFrame() {
