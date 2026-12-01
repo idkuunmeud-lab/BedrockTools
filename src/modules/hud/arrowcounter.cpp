@@ -63,6 +63,10 @@ void ArrowCounterModule::onInit() {
 
 void ArrowCounterModule::updateCount(bedrocktools::sdk::Player* player) {
     if (!enabled) return;
+    if (!player) {
+        m_count.store(0, std::memory_order_release);
+        return;
+    }
     m_count.store(bedrocktools::core::InventoryAccess::get().countItems(player, ItemIdentifier),
                   std::memory_order_release);
 }

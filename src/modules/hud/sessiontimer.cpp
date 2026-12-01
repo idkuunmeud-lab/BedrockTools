@@ -67,7 +67,7 @@ std::string formatElapsed(std::chrono::seconds elapsed) {
 }
 
 SessionTimerModule::SessionTimerModule()
-    : Module("Session Timer", "Displays how long this timer has been enabled in the current Minecraft session.") {
+    : Module("Session Timer", "Displays elapsed time since this module was most recently enabled.") {
 }
 
 void SessionTimerModule::onEnable() {

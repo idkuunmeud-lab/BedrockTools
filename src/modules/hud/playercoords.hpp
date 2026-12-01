@@ -2,6 +2,8 @@
 
 #include "../Module.hpp"
 #include <bedrocktools/sdk/Types.hpp>
+#include <bedrocktools/events/EventBus.hpp>
+#include <mutex>
 
 class PlayerCoordsModule : public Module {
 public:
@@ -18,7 +20,9 @@ public:
     void updateCoords(const bedrocktools::sdk::Vec3& pos);
 
 private:
-    bedrocktools::sdk::Vec3  m_currentPos;
+    bedrocktools::sdk::Vec3 m_currentPos{};
+    bedrocktools::events::Subscription m_subscription = 0;
+    mutable std::mutex m_positionMutex;
     float hudPosX = 20.0f;
     float hudPosY = 60.0f;
     bool isHudModule = true;

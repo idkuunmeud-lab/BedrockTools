@@ -37,7 +37,7 @@ WorldTimeModule::WorldTimeModule()
     : Module("World Time", "Displays the world clock in 12-hour or 24-hour format.") {}
 
 WorldTimeModule::~WorldTimeModule() {
-    bedrocktools::events::bus().unsubscribe(m_subscription);
+    if (m_subscription) bedrocktools::events::bus().unsubscribe(m_subscription);
 }
 
 void WorldTimeModule::onInit() {
@@ -45,6 +45,10 @@ void WorldTimeModule::onInit() {
     m_timeChanger = static_cast<TimeChangerModule*>(ModuleRegistry::get().find("bedrocktools.Time Changer"));
     m_subscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
         [this](auto& event) {
+            if (!enabled) {
+                m_dayTicks.store(-1, std::memory_order_relaxed);
+                return;
+            }
             auto* player = event.player;
             auto* level = player ? player->level() : nullptr;
             if (!level || !m_timeChanger) {

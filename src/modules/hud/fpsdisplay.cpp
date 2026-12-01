@@ -122,7 +122,7 @@ void FpsDisplayModule::onFrame() {
 
     if (m_showGraph && m_frameSampleCount > 1) {
         constexpr std::size_t GraphSamples = 48;
-        const float columnWidth = boxWidth / static_cast<float>(GraphSamples);
+        const float columnWidth = boxWidth / static_cast<float>(m_frameSampleCount);
         const std::size_t oldest = (m_frameSampleIndex + m_frameTimes.size() - m_frameSampleCount) % m_frameTimes.size();
         for (std::size_t i = 0; i < m_frameSampleCount; ++i) {
             const float sample = m_frameTimes[(oldest + i) % m_frameTimes.size()];

@@ -2,16 +2,12 @@
 #include "modules/ModuleRegistry.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/sdk/world/Actor.hpp>
-
-static PlayerCoordsModule* g_coordsMod = nullptr;
-
-static void s_coordsCallback(bedrocktools::sdk::Player* player) {
-    if (!g_coordsMod || !g_coordsMod->enabled || !player) return;
-    g_coordsMod->updateCoords(player->position());
-}
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 static float calcTextWidth(const std::string& text, float size) {
-    float width = 0;
+    float width = 0.0f;
     for (char c : text) {
         if (c == 'i' || c == 'l' || c == '1' || c == ':' || c == '.' || c == ' ') width += size * 0.3f;
         else if (c == 'm' || c == 'w' || c == 'M' || c == 'W') width += size * 0.8f;
@@ -20,80 +16,87 @@ static float calcTextWidth(const std::string& text, float size) {
     return width;
 }
 
-
 PlayerCoordsModule::PlayerCoordsModule()
-    : Module("Player Coords", "Displays your XYZ coordinates on screen.") {
-    m_currentPos = {0.f, 0.f, 0.f};
-    g_coordsMod = this;
-}
+    : Module("Player Coords", "Displays your XYZ coordinates on screen.") {}
 
 PlayerCoordsModule::~PlayerCoordsModule() {
-    if (g_coordsMod == this) g_coordsMod = nullptr;
+    if (m_subscription) bedrocktools::events::bus().unsubscribe(m_subscription);
 }
 
-
 void PlayerCoordsModule::updateCoords(const bedrocktools::sdk::Vec3& pos) {
+    std::lock_guard lock(m_positionMutex);
     m_currentPos = pos;
 }
 
 void PlayerCoordsModule::onInit() {
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { s_coordsCallback(event.player); });
+    if (m_subscription) return;
+    m_subscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+        [this](auto& event) {
+            if (!enabled || !event.player) return;
+            updateCoords(event.player->position());
+        });
 }
 
-void PlayerCoordsModule::onEnable() {
-}
+void PlayerCoordsModule::onEnable() {}
 
 void PlayerCoordsModule::onDisable() {
-    m_currentPos = {0.f, 0.f, 0.f};
+    {
+        std::lock_guard lock(m_positionMutex);
+        m_currentPos = {0.0f, 0.0f, 0.0f};
+    }
+    submitDrawCommands(moduleId, {});
 }
 
 void PlayerCoordsModule::onFrame() {
     if (!enabled) return;
-
-    std::string text = "X: " + std::to_string((int)m_currentPos.x) +
-                       " Y: " + std::to_string((int)m_currentPos.y) +
-                       " Z: " + std::to_string((int)m_currentPos.z);
-
-    std::vector<PLModMenu_DrawCommand> cmds;
-    float boxW = calcTextWidth(text, m_size) + 12.0f;
-    float boxH = m_size + 8.0f;
-    float boxX = hudPosX;
-    float boxY = hudPosY;
-
-    if (m_background) {
-        PLModMenu_DrawCommand bgCmd = {};
-        bgCmd.type = PL_DRAW_RECT_FILLED;
-        bgCmd.x = boxX;
-        bgCmd.y = boxY;
-        bgCmd.w = boxW;
-        bgCmd.h = boxH;
-        int alpha = (int)(m_backgroundOpacity * 255.0f);
-        bgCmd.color = (alpha << 24) | 0x000000;
-        cmds.push_back(bgCmd);
+    bedrocktools::sdk::Vec3 position{};
+    {
+        std::lock_guard lock(m_positionMutex);
+        position = m_currentPos;
     }
-
-    PLModMenu_DrawCommand txtCmd = {};
-    txtCmd.type = PL_DRAW_TEXT;
-    txtCmd.x = boxX;
-    txtCmd.y = boxY;
-    txtCmd.w = boxW;
-    txtCmd.h = boxH;
-    txtCmd.color = 0xFFFFFFFF; 
-    txtCmd.size = m_size;
-    txtCmd.text = text.c_str();
-    cmds.push_back(txtCmd);
-
-    submitDrawCommands(moduleId, cmds);
+    const auto safeCoordinate = [](float value) {
+        if (!std::isfinite(value)) return 0;
+        return static_cast<int>(std::clamp(value, -10000000.0f, 10000000.0f));
+    };
+    const std::string text = "X: " + std::to_string(safeCoordinate(position.x)) +
+        " Y: " + std::to_string(safeCoordinate(position.y)) +
+        " Z: " + std::to_string(safeCoordinate(position.z));
+    const float size = std::clamp(m_size, 8.0f, 96.0f);
+    const float opacity = std::clamp(m_backgroundOpacity, 0.0f, 1.0f);
+    const float boxW = calcTextWidth(text, size) + 12.0f;
+    const float boxH = size + 8.0f;
+    std::vector<PLModMenu_DrawCommand> commands;
+    if (m_background) {
+        PLModMenu_DrawCommand background{};
+        background.type = PL_DRAW_RECT_FILLED;
+        background.x = hudPosX;
+        background.y = hudPosY;
+        background.w = boxW;
+        background.h = boxH;
+        background.color = (static_cast<int>(opacity * 255.0f) << 24);
+        commands.push_back(background);
+    }
+    PLModMenu_DrawCommand label{};
+    label.type = PL_DRAW_TEXT;
+    label.x = hudPosX;
+    label.y = hudPosY;
+    label.w = boxW;
+    label.h = boxH;
+    label.color = 0xFFFFFFFF;
+    label.size = size;
+    label.text = text.c_str();
+    commands.push_back(label);
+    submitDrawCommands(moduleId, commands);
 }
 
 void PlayerCoordsModule::loadConfig(const nlohmann::json& j) {
     Module::loadConfig(j);
-    if (j.contains("hudPosX")) hudPosX = j["hudPosX"].get<float>();
-    if (j.contains("hudPosY")) hudPosY = j["hudPosY"].get<float>();
-    if (j.contains("isHudModule")) isHudModule = j["isHudModule"].get<bool>();
-    if (j.contains("m_size")) m_size = j["m_size"].get<float>();
-    if (j.contains("m_background")) m_background = j["m_background"].get<bool>();
-    if (j.contains("m_backgroundOpacity")) m_backgroundOpacity = j["m_backgroundOpacity"].get<float>();
+    if (j.contains("hudPosX") && j["hudPosX"].is_number()) hudPosX = std::clamp(j["hudPosX"].get<float>(), 0.0f, 4000.0f);
+    if (j.contains("hudPosY") && j["hudPosY"].is_number()) hudPosY = std::clamp(j["hudPosY"].get<float>(), 0.0f, 4000.0f);
+    if (j.contains("isHudModule") && j["isHudModule"].is_boolean()) isHudModule = j["isHudModule"].get<bool>();
+    if (j.contains("m_size") && j["m_size"].is_number()) m_size = std::clamp(j["m_size"].get<float>(), 8.0f, 96.0f);
+    if (j.contains("m_background") && j["m_background"].is_boolean()) m_background = j["m_background"].get<bool>();
+    if (j.contains("m_backgroundOpacity") && j["m_backgroundOpacity"].is_number()) m_backgroundOpacity = std::clamp(j["m_backgroundOpacity"].get<float>(), 0.0f, 1.0f);
 }
 
 void PlayerCoordsModule::saveConfig(nlohmann::json& j) {
