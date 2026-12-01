@@ -22,6 +22,7 @@ using IsSolidBlockingBlock = bool(*)(void*, const bedrocktools::sdk::BlockPos&);
 
 constexpr float kDegreesToRadians = 0.01745329251994329577f;
 constexpr int kMaxFlightTicks = 100;
+constexpr float kMaxFlightRange = 96.0f;
 constexpr float kCollisionSampleSpacing = 0.25f;
 static ProjectileTrajectoryPreviewModule* g_trajectory = nullptr;
 static void (*g_renderLevelOriginal)(void*, void*, void*) = nullptr;
@@ -38,7 +39,8 @@ bool physicsFor(const std::string& id, ProjectilePhysics& out) {
         return true;
     }
     if (id.find("snowball") != std::string::npos || id.find("egg") != std::string::npos) {
-        out = {1.50f, 0.03f, 0.99f};
+        // Snowballs and eggs have a visibly steeper arc than ender pearls.
+        out = {1.50f, 0.045f, 0.99f};
         return true;
     }
     if (id.find("trident") != std::string::npos) {
@@ -99,7 +101,7 @@ void projectileTrajectoryRenderHook(void* renderer, void* screenContext, void* e
 
 ProjectileTrajectoryPreviewModule::ProjectileTrajectoryPreviewModule()
     : Module("Projectile Trajectory Preview",
-             "Estimate flight paths for pearls, snowballs, eggs, tridents and fully charged bows.") {
+             "Estimate flight paths for pearls, snowballs, eggs, tridents and full-charge bows/crossbows; entity collisions are not modeled.") {
     hideInHudEditor = true;
     g_trajectory = this;
 }
@@ -205,6 +207,7 @@ void ProjectileTrajectoryPreviewModule::updatePlayer(bedrocktools::sdk::Player* 
         if (reinterpret_cast<std::uintptr_t>(blockSource) < 0x10000) blockSource = nullptr;
     }
     auto isSolidBlockingBlock = reinterpret_cast<IsSolidBlockingBlock>(m_isSolidBlockingBlock);
+    float travelled = 0.0f;
 
     for (int tick = 0; tick < kMaxFlightTicks; ++tick) {
         const auto previous = point;
@@ -212,19 +215,22 @@ void ProjectileTrajectoryPreviewModule::updatePlayer(bedrocktools::sdk::Player* 
         point.y += velocity.y;
         point.z += velocity.z;
 
+        const float deltaX = point.x - previous.x;
+        const float deltaY = point.y - previous.y;
+        const float deltaZ = point.z - previous.z;
+        const float segmentLength = std::sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
+        travelled += segmentLength;
+
+        // Apply gravity before drag, matching the per-tick trajectory integration model.
         velocity.x *= physics.drag;
-        velocity.y = velocity.y * physics.drag - physics.gravity;
+        velocity.y = (velocity.y - physics.gravity) * physics.drag;
         velocity.z *= physics.drag;
 
         if (!finite(point)) break;
 
         if (blockSource && isSolidBlockingBlock) {
-            const float deltaX = point.x - previous.x;
-            const float deltaY = point.y - previous.y;
-            const float deltaZ = point.z - previous.z;
-            const float distance = std::sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
             const int steps = std::clamp(
-                static_cast<int>(std::ceil(distance / kCollisionSampleSpacing)), 1, 16);
+                static_cast<int>(std::ceil(segmentLength / kCollisionSampleSpacing)), 1, 16);
             for (int step = 1; step <= steps; ++step) {
                 const float fraction = static_cast<float>(step) / static_cast<float>(steps);
                 const bedrocktools::sdk::Vec3 sample{
@@ -246,7 +252,8 @@ void ProjectileTrajectoryPreviewModule::updatePlayer(bedrocktools::sdk::Player* 
         }
 
         nextPoints[static_cast<std::size_t>(nextCount++)] = point;
-        if (nextHitSolidBlock || point.y < -64.0f || point.y > 512.0f) break;
+        if (nextHitSolidBlock || travelled >= kMaxFlightRange ||
+            point.y < -64.0f || point.y > 512.0f) break;
     }
 
     std::lock_guard lock(m_pathMutex);
