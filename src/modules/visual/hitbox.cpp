@@ -295,7 +295,7 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
         AABB aabb;
         if (!getActorAABB(ent, aabb)) return;
 
-        if (g_hitboxMod->showTracers) {
+        if (g_hitboxMod->showTracers && ent != g_localPlayerPtr) {
             const bedrocktools::sdk::Vec3 targetCenter{
                 (aabb.min.x + aabb.max.x) * 0.5f,
                 (aabb.min.y + aabb.max.y) * 0.5f,
