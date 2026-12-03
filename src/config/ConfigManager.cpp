@@ -113,6 +113,10 @@ void ConfigManager::flush() {
     m_condition.wait(lock, [&] {
         return m_completedGeneration >= targetGeneration || m_stopping;
     });
+    if (m_completedGeneration >= targetGeneration && !m_lastWriteSucceeded) {
+        pl::log::Logger::getOrCreate("BedrockTools").error(
+            "Configuration flush completed, but the latest write failed");
+    }
 }
 
 void ConfigManager::ensureWorkerLocked() {
@@ -129,22 +133,25 @@ void ConfigManager::workerLoop() {
         const auto deadline = m_deadline;
         if (!m_stopping && m_condition.wait_until(lock, deadline, [&] {
             return m_stopping || m_queuedGeneration != generation || m_deadline != deadline;
-        })) {
+        }) && !m_stopping) {
             continue;
         }
 
+        // If shutdown begins with a pending save, write it immediately rather
+        // than repeatedly restarting the debounce wait.
         std::string path = std::move(m_pendingPath);
         std::string payload = std::move(m_pendingPayload);
         m_hasPending = false;
         lock.unlock();
-        writePayload(path, payload);
+        const bool writeSucceeded = writePayload(path, payload);
         lock.lock();
+        m_lastWriteSucceeded = writeSucceeded;
         if (m_completedGeneration < generation) m_completedGeneration = generation;
         m_condition.notify_all();
     }
 }
 
-void ConfigManager::writePayload(const std::string& pathValue, const std::string& payload) {
+bool ConfigManager::writePayload(const std::string& pathValue, const std::string& payload) {
     const std::filesystem::path path(pathValue);
     std::filesystem::path tempPath = path;
     tempPath += ".tmp";
@@ -159,7 +166,7 @@ void ConfigManager::writePayload(const std::string& pathValue, const std::string
             if (!outFile.is_open()) {
                 pl::log::Logger::getOrCreate("BedrockTools").error(
                     "Unable to open temporary configuration file: {}", tempPath.string());
-                return;
+                return false;
             }
 
             outFile.write(payload.data(), static_cast<std::streamsize>(payload.size()));
@@ -170,7 +177,7 @@ void ConfigManager::writePayload(const std::string& pathValue, const std::string
                 outFile.close();
                 std::error_code removeError;
                 std::filesystem::remove(tempPath, removeError);
-                return;
+                return false;
             }
         }
 
@@ -185,17 +192,21 @@ void ConfigManager::writePayload(const std::string& pathValue, const std::string
                 path.string(), renameError.message());
             std::error_code removeError;
             std::filesystem::remove(tempPath, removeError);
+            return false;
         }
+        return true;
     } catch (const std::exception& error) {
         pl::log::Logger::getOrCreate("BedrockTools").error(
             "Failed to save configuration '{}': {}", path.string(), error.what());
         std::error_code removeError;
         std::filesystem::remove(tempPath, removeError);
+        return false;
     } catch (...) {
         pl::log::Logger::getOrCreate("BedrockTools").error(
             "Failed to save configuration '{}': unknown error", path.string());
         std::error_code removeError;
         std::filesystem::remove(tempPath, removeError);
+        return false;
     }
 }
 
