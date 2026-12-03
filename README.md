@@ -2,14 +2,14 @@
 
 ## Introduction
 
-BedrockTools is an open-source native mod for Minecraft Bedrock on Android, made for [LeviLauncher](https://github.com/LiteLDev/LeviLaunchroid). It provides visual, HUD, player, camera, performance and utility modules, plus a small C++ SDK and event system for native mod development.
+BedrockTools is an open-source native mod for Minecraft Bedrock on Android, made for [LeviLauncher](https://github.com/LiteLDev/LeviLaunchroid). It provides PvP-focused HUD, combat information, visual, player, camera, performance and utility modules, plus a small C++ SDK and event system for native mod development.
 
 The source is public so people can study how a real LeviLauncher mod is structured, learn from it, and use the SDK as a starting point for their own mods.
 
 ## Features
 
 - Native C++20 mod built for LeviLauncher and Preloader
-- **57 registered modules**, including the Aether Gold feature hub
+- **58 registered modules**, including the Aether Gold feature hub
 - Public headers for Minecraft wrappers, offsets, signatures and utilities
 - Typed event system with runtime subscriptions for other native mods
 - LeviLauncher mod-menu integration and persistent configuration
@@ -21,7 +21,7 @@ The list below reflects the modules currently registered in src/modules/ModuleRe
 
 **Visual and camera:** Chunk Border, Cinematic Camera, Colored Lights, Connected Glass, Fog Color, FPS Unlocker, Freecam, Fullbright, Glint Color, Hitbox, Light Overlay, Map Preview, Motion Blur, NoFog, Performance Profile, Projectile Trajectory Preview, Shulker Preview, Swing Modifier, Third Person Nametag, TNT Timer, View Model, Zoom.
 
-**HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Speed Display, Tablist, Totem Counter, World Time.
+**HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Target Info, Speed Display, Tablist, Totem Counter, World Time.
 
 **Player and interaction:** AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer.
 
