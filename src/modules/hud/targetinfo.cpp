@@ -5,6 +5,8 @@
 #include <bedrocktools/events/LocalPlayerTickEvent.hpp>
 #include <bedrocktools/sdk/world/Actor.hpp>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -94,8 +96,10 @@ void TargetInfoModule::onFrame() {
         return;
     }
 
-    const std::string label = "TARGET  " + std::to_string(static_cast<int>(distance * 100.0f) / 100.0f) + "m";
-    const float width = size * 8.0f + 18.0f;
+    std::ostringstream labelStream;
+    labelStream << "TARGET  " << std::fixed << std::setprecision(2) << distance << "m";
+    const std::string label = labelStream.str();
+    const float width = static_cast<float>(label.size()) * size * 0.62f + 18.0f;
     const float height = size + 12.0f;
     std::vector<PLModMenu_DrawCommand> commands;
 
