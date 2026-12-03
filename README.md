@@ -9,7 +9,7 @@ The source is public so people can study how a real LeviLauncher mod is structur
 ## Features
 
 - Native C++20 mod built for LeviLauncher and Preloader
-- **58 registered modules**, including the Aether Gold feature hub
+- **59 registered modules**, including the Aether Gold feature hub
 - Public headers for Minecraft wrappers, offsets, signatures and utilities
 - Typed event system with runtime subscriptions for other native mods
 - LeviLauncher mod-menu integration and persistent configuration
@@ -23,7 +23,7 @@ The list below reflects the modules currently registered in src/modules/ModuleRe
 
 **HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Target Info, Speed Display, Tablist, Totem Counter, World Time.
 
-**Player and interaction:** AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer.
+**Player and interaction:** Aim Assist, AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer.
 
 **Miscellaneous:** Chat Timestamps, CPS Limiter, Force Global RP, Hive Utils, No Disconnect, No Touch Border.
 
