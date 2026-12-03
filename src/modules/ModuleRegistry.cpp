@@ -14,6 +14,7 @@
 #include "hud/sessiontimer.hpp"
 #include "hud/worldtime.hpp"
 #include "hud/totemcounter.hpp"
+#include "hud/targetinfo.hpp"
 #include "hud/arrowcounter.hpp"
 #include "hud/potcounter.hpp"
 #include "player/quickloot.hpp"
@@ -121,6 +122,7 @@ void registerAllModules() {
     registry.emplace<TimeChangerModule>();
     registry.emplace<WorldTimeModule>();
     registry.emplace<TotemCounterModule>();
+    registry.emplace<TargetInfoModule>();
     registry.emplace<ArrowCounterModule>();
     registry.emplace<PotCounterModule>();
     registry.emplace<QuickLootModule>();
