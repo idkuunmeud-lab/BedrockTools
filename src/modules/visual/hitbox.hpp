@@ -3,6 +3,7 @@
 #include "../Module.hpp"
 #include <bedrocktools/sdk/Types.hpp>
 #include <string>
+#include <cstdint>
 
 class HitboxModule : public Module {
 public:
@@ -21,12 +22,14 @@ public:
     bool showSelf = true;
     bool showEyeLine = true;
     bool showLookLine = true;
+    bool showTracers = false;
     float lookLineLength = 2.0f;
 
     
     uint32_t hitboxColor = 0xFFFFFFFF;   
     uint32_t eyeLineColor = 0xFFFF0000;  
-    uint32_t lookLineColor = 0xFF0000FF; 
+    uint32_t lookLineColor = 0xFF0000FF;
+    uint32_t tracerColor = 0xFFFF5050; 
 
 private:
     bool m_patched;
@@ -38,4 +41,6 @@ private:
     void* m_renderMaterialGroupAddr;
 
     void applyPatch();
+    void* m_hookHandle = nullptr;
+    std::uint64_t m_tickSubscription = 0;
 };
