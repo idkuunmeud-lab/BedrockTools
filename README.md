@@ -2,40 +2,44 @@
 
 ## Introduction
 
-BedrockTools is an open-source native mod for Minecraft Bedrock on Android, made for [LeviLauncher](https://github.com/LiteLDev/LeviLaunchroid). It adds a collection of visual, HUD, player, and utility modules while also providing a small C++ SDK and event system for native mod development.
+BedrockTools is an open-source native mod for Minecraft Bedrock on Android, made for [LeviLauncher](https://github.com/LiteLDev/LeviLaunchroid). It provides visual, HUD, player, camera, performance and utility modules, plus a small C++ SDK and event system for native mod development.
 
 The source is public so people can study how a real LeviLauncher mod is structured, learn from it, and use the SDK as a starting point for their own mods.
 
 ## Features
 
 - Native C++20 mod built for LeviLauncher and Preloader
-- 51 configurable modules
-- Public headers for Minecraft wrappers, offsets, signatures, and utilities
+- **57 registered modules**, including the Aether Gold feature hub
+- Public headers for Minecraft wrappers, offsets, signatures and utilities
 - Typed event system with runtime subscriptions for other native mods
 - LeviLauncher mod-menu integration and persistent configuration
-- Open-source and designed to be practical to extend
+- Android ARM64 .levipack packaging
 
 ## Modules
 
-**Visual:** Breadcrumbs, Chunk Border, Cinematic Camera, Colored Lights, Connected Glass, Fog Color, FPS Unlocker, Freecam, Fullbright, Glint Color, Hitbox, Light Overlay, MapPreview, Motion Blur, NoFog, ShulkerPreview, Swing Modifier, Third Person Nametag, TNT Timer, View Model, Zoom
+The list below reflects the modules currently registered in src/modules/ModuleRegistry.cpp. A registered module is not automatically certified for every Minecraft version; version-sensitive features still require runtime testing.
 
-**HUD:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, Keystrokes, Ping Counter, Player Coords, Pot Counter, PotionHUD, Reach Counter, Speed Display, Tablist, Totem Counter, World Time
+**Visual and camera:** Chunk Border, Cinematic Camera, Colored Lights, Connected Glass, Fog Color, FPS Unlocker, Freecam, Fullbright, Glint Color, Hitbox, Light Overlay, Map Preview, Motion Blur, NoFog, Performance Profile, Projectile Trajectory Preview, Shulker Preview, Swing Modifier, Third Person Nametag, TNT Timer, View Model, Zoom.
 
-**Player:** AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer
+**HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Speed Display, Tablist, Totem Counter, World Time.
 
-**Misc:** Chat Timestamps, CPS Limiter, ForceGlobalRP, Hive Utils, No Disconnect, No Touch Border
+**Player and interaction:** AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer.
+
+**Miscellaneous:** Chat Timestamps, CPS Limiter, Force Global RP, Hive Utils, No Disconnect, No Touch Border.
+
+**Feature hub:** Gold Aether PvP — an in-launcher feature hub that groups selected registered modules into PvP HUD, utility, camera, visual and performance categories.
 
 ## System Requirements
 
 - Android 9 or newer
-- 64-bit ARM device (`arm64-v8a`)
+- 64-bit ARM device (arm64-v8a)
 - [LeviLauncher](https://github.com/LiteLDev/LeviLaunchroid)
 - A Minecraft Bedrock version supported by the BedrockTools release you are using
 
 ## Installation
 
 1. Install LeviLauncher.
-2. Download the latest `BedrockTools.levipack` release.
+2. Download the latest BedrockTools.levipack release.
 3. Import the package from LeviLauncher's mod manager and enable it.
 4. Launch Minecraft through LeviLauncher.
 
@@ -54,9 +58,9 @@ xmake f -y -p android -a arm64-v8a -m release --ndk=/path/to/android-ndk-r28c
 xmake -y
 ```
 
-The release build produces `libBedrockTools.so` and `BedrockTools.levipack` in the xmake target directory.
+The release build produces libBedrockTools.so and BedrockTools.levipack in the xmake target directory.
 
-Public SDK headers are under `include/bedrocktools`. Shared runtime code lives under `src/core`, while features are kept under `src/modules` by category. Minecraft signatures and offsets are version-specific, so those are the main pieces that normally need updating for a new game build.
+Public SDK headers are under include/bedrocktools. Shared runtime code lives under src/core, while features are kept under src/modules by category. Minecraft signatures and offsets are version-specific, so those are the main pieces that normally need updating for a new game build.
 
 Example event subscription from another native mod:
 
@@ -85,7 +89,7 @@ Do not use LeviLauncher or BedrockTools to violate Mojang or Microsoft's user ag
 
 BedrockTools is made by [RadiantByte](https://github.com/RadiantByte).
 
-Special thanks to [dreamguxiang](https://github.com/dreamguxiang) for helping make this mod possible.
+Special thanks to [dreamguxiang](https://github.com/dreamguxiang) for helping make the project possible.
 
 The motion blur uses native Android GLES integration inspired by the camera-reprojection shader in [Natural Motion Blur](https://github.com/ItsPasi/natural-motionblur-fabric/tree/1.20.6). It is a rewritten implementation.
 
