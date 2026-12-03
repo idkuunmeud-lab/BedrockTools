@@ -6,7 +6,9 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,28> kFeatures{{
+constexpr std::array<AetherFeature,30> kFeatures{{
+{"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
+{"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
 {"ping_counter","Ping Counter","Show the server ping.","bedrocktools.Ping Counter","pvp_hud"},
 {"inventory_supply","Inventory Supply","Track pearls, golden apples, obsidian and end crystals.","bedrocktools.Inventory Supply","pvp_hud"},
@@ -45,6 +47,7 @@ using namespace pl::modmenu;
 ConfigSchemaBuilder schema;
 schema.defaultCategory("pvp_hud")
 .category("pvp_hud","PvP HUD","Combat-relevant information overlays")
+.category("combat","Combat Hacks","Touch aim assistance and target selection")
 .category("utility","Utility","Movement, chat and world information")
 .category("camera","Camera","Zoom and free-look controls")
 .category("visual","Visual","Optional world-space visual aids")
