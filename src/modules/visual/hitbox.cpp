@@ -287,9 +287,19 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
     float dz = camZ - localPos.z;
     bool isThirdPerson = (dx*dx + dy*dy + dz*dz) > 0.05f;
 
+    std::vector<std::pair<bedrocktools::sdk::Vec3, bedrocktools::sdk::Vec3>> tracerLines;
     auto renderActor = [&](void* ent) {
         AABB aabb;
         if (!getActorAABB(ent, aabb)) return;
+
+        if (g_hitboxMod->showTracers) {
+            const bedrocktools::sdk::Vec3 targetCenter{
+                (aabb.min.x + aabb.max.x) * 0.5f,
+                (aabb.min.y + aabb.max.y) * 0.5f,
+                (aabb.min.z + aabb.max.z) * 0.5f
+            };
+            tracerLines.push_back({bedrocktools::sdk::Vec3{camX, camY, camZ}, targetCenter});
+        }
 
         drawBox(aabb, g_hitboxMod->hitboxColor);
 
@@ -365,6 +375,9 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
         }
     }
 
+    if (g_hitboxMod->showTracers) {
+        drawLines(tracerLines, g_hitboxMod->tracerColor);
+    }
 }
 
 HitboxModule::HitboxModule()
@@ -382,6 +395,14 @@ HitboxModule::HitboxModule()
 }
 
 HitboxModule::~HitboxModule() {
+    if (m_tickSubscription) {
+        bedrocktools::events::bus().unsubscribe(m_tickSubscription);
+        m_tickSubscription = 0;
+    }
+    if (m_hookHandle) {
+        bedrocktools::hooks::remove(reinterpret_cast<bedrocktools::hooks::Handle>(m_hookHandle));
+        m_hookHandle = nullptr;
+    }
     if (g_hitboxMod == this) g_hitboxMod = nullptr;
 }
 
@@ -423,13 +444,16 @@ void HitboxModule::onInit() {
     uintptr_t afn = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorFetchNearbyActorsSorted);
     if (afn) s_actorFetchNearby = (Actor_fetchNearbyActorsSorted_t)afn;
 
-    bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { s_hitboxTickCallback(event.player); });
+    m_tickSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
+        [](auto& event) { s_hitboxTickCallback(event.player); });
 }
 
 void HitboxModule::applyPatch() {
     if (m_patched || !m_patchTarget) return;
-    bedrocktools::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig);
-    m_patched = true;
+    m_hookHandle = bedrocktools::hooks::install(
+        m_patchTarget, reinterpret_cast<void*>(_renderLevel_hook),
+        reinterpret_cast<void**>(&_renderLevel_orig));
+    m_patched = m_hookHandle != nullptr;
 }
 
 void HitboxModule::onEnable() {
@@ -446,6 +470,7 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     showSelf = j.value("showSelf", showSelf);
     showEyeLine = j.value("showEyeLine", showEyeLine);
     showLookLine = j.value("showLookLine", showLookLine);
+    showTracers = j.value("showTracers", showTracers);
     lookLineLength = j.value("lookLineLength", lookLineLength);
 
     auto parseColor = [&](const std::string& key, uint32_t& outColor) {
@@ -460,6 +485,7 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     parseColor("hitboxColor", hitboxColor);
     parseColor("eyeLineColor", eyeLineColor);
     parseColor("lookLineColor", lookLineColor);
+    parseColor("tracerColor", tracerColor);
 }
 
 void HitboxModule::saveConfig(nlohmann::json& j) {
@@ -469,14 +495,17 @@ void HitboxModule::saveConfig(nlohmann::json& j) {
     j["showSelf"] = showSelf;
     j["showEyeLine"] = showEyeLine;
     j["showLookLine"] = showLookLine;
+    j["showTracers"] = showTracers;
     j["lookLineLength"] = lookLineLength;
 
-    char hexH[12], hexE[12], hexL[12];
+    char hexH[12], hexE[12], hexL[12], hexT[12];
     snprintf(hexH, sizeof(hexH), "#%08X", hitboxColor);
     snprintf(hexE, sizeof(hexE), "#%08X", eyeLineColor);
     snprintf(hexL, sizeof(hexL), "#%08X", lookLineColor);
+    snprintf(hexT, sizeof(hexT), "#%08X", tracerColor);
 
     j["hitboxColor"] = std::string(hexH);
     j["eyeLineColor"] = std::string(hexE);
     j["lookLineColor"] = std::string(hexL);
+    j["tracerColor"] = std::string(hexT);
 }
