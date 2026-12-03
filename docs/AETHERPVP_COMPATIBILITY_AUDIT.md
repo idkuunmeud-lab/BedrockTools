@@ -42,7 +42,7 @@ The current registry already contains a broad set of native modules. The Gold Ae
 4. Fail closed when required symbols, objects, or runtime capabilities are unavailable.
 5. Separate build compatibility from runtime compatibility and in-game testing.
 6. Respect each upstream project's license and retain required attribution/notices.
-7. Avoid automation or exploit behavior; prioritize HUD, QoL, navigation, and user-controlled visual/performance settings.
+7. Keep AetherPvP focused on server-play PvP modules: combat information, target awareness, movement and visual features. Treat anti-cheat bypass, credential/session access, and attacks on server infrastructure as out of scope; validate gameplay behavior on the target Bedrock build.
 
 ## Current status
 
