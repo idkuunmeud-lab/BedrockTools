@@ -1,6 +1,6 @@
 # AetherPvP / BedrockTools Compatibility Audit
 
-Updated: 2026-11-26
+Updated: 2026-12-04
 
 ## Target and boundary
 
@@ -12,7 +12,7 @@ The current registry already contains a broad set of native modules. The Gold Ae
 
 | Module group | Existing modules | Integration assessment |
 |---|---|---|
-| Combat / PvP hacks and HUD | Aim Assist, Hitbox tracers, FPS Display, Ping Counter, Inventory Supply, ArmorHUD, PotionHUD, Totem Counter, Keystrokes, Third Person Nametag, Arrow Counter, Reach Counter, Combo Display | Already present in the BedrockTools registry. HUD-only modules are structurally compatible with the current host; inventory identifiers, ping source, attack event semantics, and native patch signatures still need live validation. |
+| Combat / PvP hacks and HUD | Aim Assist, Hitbox boxes/tracers, Target Info, FPS Display, Ping Counter, Inventory Supply, ArmorHUD, PotionHUD, Totem Counter, Keystrokes, Third Person Nametag, Arrow Counter, Reach Counter, Combo Display | Already present in the BedrockTools registry. HUD-only modules are structurally compatible with the current host; inventory identifiers, ping source, attack event semantics, and native patch signatures still need live validation. |
 | Utility HUD | Player Coords, Speed Display, Session Timer, Compass, Tablist, Break Indicator | Already present in the registry. Mostly event/HUD integrations; validate data sources and menu visibility in-game. |
 | Visual / performance | Low Graphics Profile, Fullbright, Motion Blur, No Fog, Colored Lights, Light Overlay, Map Preview, Chunk Border, Connected Glass, ViewModel, Zoom, Freelook, Cinematic Camera | Already present. Renderer and camera modules are more version-sensitive than simple HUD overlays. Do not enable unverified renderer hooks by default. |
 | Other QoL | Chat Timestamps, No Disconnect, No Touch Border, Quick Loot, Auto Sprint, Weather/Time Changer, Nick, AutoGG, Hive utilities, Shulker Preview, etc. | Already present, but each needs an individual behavior and server-compatibility review before being promoted into the Aether hub. |
@@ -20,7 +20,7 @@ The current registry already contains a broad set of native modules. The Gold Ae
 ## Concrete fixes from this audit
 
 - FPS Unlocker previously forced `eglSwapInterval(display, 0)` and slept inside the frame callback. That is not a display-synchronized frame limiter and can cause tearing, irregular pacing, and large apparent FPS drops. It has been changed to fail closed: it no longer overrides the swap interval or sleeps in the callback. A proper frame-pacing implementation remains future work.
-- Gold Aether PvP now includes the existing Third Person Nametag and additional registered HUD modules. The feature array count must match its entries (18).
+- Gold Aether PvP now includes the existing Third Person Nametag and additional registered HUD modules. The Gold Aether PvP feature hub currently exposes 30 registered module toggles; its array size is checked against the entries.
 - Third Person Nametag currently applies a four-byte AArch64 NOP patch at a resolved signature. This is inherently build-sensitive. Do not treat it as verified until the signature and restore path are checked on the target game version.
 
 ## External candidate assessment
@@ -42,7 +42,7 @@ The current registry already contains a broad set of native modules. The Gold Ae
 4. Fail closed when required symbols, objects, or runtime capabilities are unavailable.
 5. Separate build compatibility from runtime compatibility and in-game testing.
 6. Respect each upstream project's license and retain required attribution/notices.
-7. Keep AetherPvP focused on server-play PvP modules: combat information, target awareness, movement and visual features. Treat anti-cheat bypass, credential/session access, and attacks on server infrastructure as out of scope; validate gameplay behavior on the target Bedrock build.
+7. Keep AetherPvP focused on server-play hacks and PvP modules: aim assistance, target awareness, movement and visual features. Do not bypass anti-cheat protections, access credentials/sessions, or attack server infrastructure. Validate gameplay behavior on the target Bedrock build.
 
 ## Current status
 
