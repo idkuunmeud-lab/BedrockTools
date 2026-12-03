@@ -106,9 +106,21 @@ void ConfigManager::save() {
 
 void ConfigManager::flush() {
     std::unique_lock<std::mutex> lock(m_mutex);
-    if (!m_worker.joinable() || !m_hasPending) return;
+    if (!m_worker.joinable()) return;
+
+    // A pending save may already have been picked up by the worker, making
+    // m_hasPending false while the file is still being written. Wait for the
+    // queued generation, not merely for the pending slot to become empty.
     const std::uint64_t targetGeneration = m_queuedGeneration;
-    m_deadline = std::chrono::steady_clock::now();
+    if (m_completedGeneration >= targetGeneration) {
+        if (!m_lastWriteSucceeded) {
+            pl::log::Logger::getOrCreate("BedrockTools").error(
+                "Configuration flush completed, but the latest write failed");
+        }
+        return;
+    }
+
+    if (m_hasPending) m_deadline = std::chrono::steady_clock::now();
     m_condition.notify_all();
     m_condition.wait(lock, [&] {
         return m_completedGeneration >= targetGeneration || m_stopping;
