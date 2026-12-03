@@ -15,6 +15,8 @@ public:
     void onDisable() override;
     void loadConfig(const nlohmann::json& j) override;
     void saveConfig(nlohmann::json& j) override;
+    bool onMenuConfigChanged(std::string_view key, std::string_view value) override;
+    void onMenuRegistered() override;
 
     
     bool showEntities = true;
