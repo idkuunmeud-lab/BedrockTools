@@ -31,7 +31,7 @@ constexpr std::array<AetherFeature,30> kFeatures{{
 {"chat_timestamps","Chat Timestamps","Add local timestamps to supported chat and system messages.","bedrocktools.Chat Timestamps","utility"},
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
 {"freelook","Freelook","Look around without changing your player's facing or movement direction.","bedrocktools.Freelook","camera"},
-{"hitbox","Hitbox","Display entity hitboxes for visual awareness.","bedrocktools.Hitbox","visual"},
+{"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
 {"swing_modifier","Swing Modifier","Customize the visual first-person swing animation.","bedrocktools.Swing Modifier","visual"},
 {"chunk_border","Chunk Border","Draw chunk boundaries for world orientation.","bedrocktools.Chunk Border","visual"},
