@@ -2,6 +2,7 @@
 #include "modules/ModuleRegistry.hpp"
 #include <filesystem>
 #include <fstream>
+#include <pl/Logger.hpp>
 #include <string_view>
 
 namespace bedrocktools::config {
@@ -30,7 +31,7 @@ void ConfigManager::setConfigPath(const std::string& path) {
 }
 
 void ConfigManager::load() {
-    std::string path = getConfigPath();
+    const std::string path = getConfigPath();
     if (!std::filesystem::exists(path)) {
         save();
         flush();
@@ -39,20 +40,43 @@ void ConfigManager::load() {
 
     try {
         std::ifstream inFile(path);
+        if (!inFile.is_open()) {
+            pl::log::Logger::getOrCreate("BedrockTools").error(
+                "Unable to open configuration file: {}", path);
+            return;
+        }
+
         nlohmann::json j;
         inFile >> j;
+        if (!j.is_object()) {
+            pl::log::Logger::getOrCreate("BedrockTools").error(
+                "Configuration root is not a JSON object: {}", path);
+            return;
+        }
 
-        if (j.contains("Modules")) {
-            auto& modulesObj = j["Modules"];
-            for (auto* mod : ModuleRegistry::get().modules()) {
-                if (modulesObj.contains(mod->name)) {
-                    mod->loadConfig(modulesObj[mod->name]);
-                } else if (std::string_view(mod->name) == "Hive Utils" && modulesObj.contains("AutoReQ")) {
-                    mod->loadConfig(modulesObj["AutoReQ"]);
-                }
+        if (!j.contains("Modules")) return;
+        if (!j["Modules"].is_object()) {
+            pl::log::Logger::getOrCreate("BedrockTools").error(
+                "Configuration Modules entry is not an object: {}", path);
+            return;
+        }
+
+        const auto& modulesObj = j["Modules"];
+        for (auto* mod : ModuleRegistry::get().modules()) {
+            if (modulesObj.contains(mod->name)) {
+                mod->loadConfig(modulesObj[mod->name]);
+            } else if (std::string_view(mod->name) == "Hive Utils" && modulesObj.contains("AutoReQ")) {
+                mod->loadConfig(modulesObj["AutoReQ"]);
             }
         }
+    } catch (const std::exception& error) {
+        // Preserve the user's existing file. Do not replace a malformed config
+        // with defaults automatically; report the parse/load error instead.
+        pl::log::Logger::getOrCreate("BedrockTools").error(
+            "Failed to load configuration '{}': {}", path, error.what());
     } catch (...) {
+        pl::log::Logger::getOrCreate("BedrockTools").error(
+            "Failed to load configuration '{}': unknown error", path);
     }
 }
 
@@ -121,28 +145,57 @@ void ConfigManager::workerLoop() {
 }
 
 void ConfigManager::writePayload(const std::string& pathValue, const std::string& payload) {
-    std::filesystem::path path(pathValue);
+    const std::filesystem::path path(pathValue);
     std::filesystem::path tempPath = path;
     tempPath += ".tmp";
+
     try {
-        if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
+        if (!path.parent_path().empty()) {
+            std::filesystem::create_directories(path.parent_path());
+        }
+
         {
             std::ofstream outFile(tempPath, std::ios::binary | std::ios::trunc);
+            if (!outFile.is_open()) {
+                pl::log::Logger::getOrCreate("BedrockTools").error(
+                    "Unable to open temporary configuration file: {}", tempPath.string());
+                return;
+            }
+
             outFile.write(payload.data(), static_cast<std::streamsize>(payload.size()));
             outFile.flush();
-            if (!outFile) return;
+            if (!outFile) {
+                pl::log::Logger::getOrCreate("BedrockTools").error(
+                    "Failed writing temporary configuration file: {}", tempPath.string());
+                outFile.close();
+                std::error_code removeError;
+                std::filesystem::remove(tempPath, removeError);
+                return;
+            }
         }
-        std::error_code ec;
-        std::filesystem::rename(tempPath, path, ec);
-        if (ec) {
-            std::filesystem::remove(path, ec);
-            ec.clear();
-            std::filesystem::rename(tempPath, path, ec);
-            if (ec) std::filesystem::remove(tempPath, ec);
+
+        // The temporary file is in the same directory, so Android's POSIX
+        // rename replaces the destination atomically. Never delete the old
+        // config as a fallback: a failed second rename could otherwise lose it.
+        std::error_code renameError;
+        std::filesystem::rename(tempPath, path, renameError);
+        if (renameError) {
+            pl::log::Logger::getOrCreate("BedrockTools").error(
+                "Unable to atomically replace configuration '{}': {}",
+                path.string(), renameError.message());
+            std::error_code removeError;
+            std::filesystem::remove(tempPath, removeError);
         }
+    } catch (const std::exception& error) {
+        pl::log::Logger::getOrCreate("BedrockTools").error(
+            "Failed to save configuration '{}': {}", path.string(), error.what());
+        std::error_code removeError;
+        std::filesystem::remove(tempPath, removeError);
     } catch (...) {
-        std::error_code ec;
-        std::filesystem::remove(tempPath, ec);
+        pl::log::Logger::getOrCreate("BedrockTools").error(
+            "Failed to save configuration '{}': unknown error", path.string());
+        std::error_code removeError;
+        std::filesystem::remove(tempPath, removeError);
     }
 }
 
