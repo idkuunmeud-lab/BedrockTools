@@ -1,4 +1,5 @@
 #include "hitbox.hpp"
+#include "config/ConfigManager.hpp"
 #include <bedrocktools/memory/Signatures.hpp>
 #include "core/memory/Hooks.hpp"
 #include "core/RenderState.hpp"
@@ -9,6 +10,8 @@
 #include <string>
 #include <cstring>
 #include <vector>
+#include <utility>
+#include <pl/ModMenu.hpp>
 #include <utility>
 
 typedef void (*Tessellator_begin_t)(void* tessellator, void* debugCallback, int primitiveMode, int vertexCount, int noIndices);
@@ -508,4 +511,28 @@ void HitboxModule::saveConfig(nlohmann::json& j) {
     j["eyeLineColor"] = std::string(hexE);
     j["lookLineColor"] = std::string(hexL);
     j["tracerColor"] = std::string(hexT);
+}
+
+bool HitboxModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
+    if (key != "showTracers") return false;
+    showTracers = value == "true" || value == "1";
+    bedrocktools::config::ConfigManager::get().save();
+    return true;
+}
+
+void HitboxModule::onMenuRegistered() {
+    using namespace pl::modmenu;
+    ConfigSchemaBuilder schema;
+    schema.defaultCategory("esp").category("esp", "ESP", "Target overlay controls");
+
+    ConfigNodeV2 tracers;
+    tracers.id = "showTracers";
+    tracers.key = "showTracers";
+    tracers.title = "Tracer Lines";
+    tracers.description = "Draws lines from the camera to nearby visible actor targets";
+    tracers.category = "esp";
+    tracers.type = ConfigControlTypeV2::Toggle;
+    tracers.defaultValue = showTracers ? "true" : "false";
+    schema.node(std::move(tracers));
+    setConfigSchemaJson(moduleId, schema.toJson());
 }
