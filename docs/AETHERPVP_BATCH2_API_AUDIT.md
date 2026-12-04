@@ -1,0 +1,42 @@
+# AetherPvP Batch 2 — API and implementation audit
+
+Branch: `aetherpvp/planned-hacks-batch-2`
+
+This document records verified integration points and blockers before feature implementation. It is deliberately not a feature stub list: a module is not registered until its game-side behavior can be implemented against a verified API.
+
+## Verified reusable APIs
+
+- Player targeting: `ActorFetchNearbyActorsSorted`, `ActorIsPlayer`, and `ActorIsInvisible` are already resolved and used by Aim Assist.
+- Player rotation: `Actor::rotation()` reads the actor rotation component. The Freecam module already resolves and uses `ActorGetHeadRotation` and `ActorSetHeadRotation`.
+- Tick lifecycle: `LocalPlayerTickEvent` and `LocalPlayerPreTickEvent` are available.
+- Attack observation: `AttackEvent` exposes the target actor, but does not itself provide a reliable attack scheduler.
+- Block action observation: `GameModeActionEvent` exposes action types, including block breaking and item use.
+- Projectile visualization: Projectile Trajectory Preview already has approximate physics for pearls, snowballs, eggs, tridents, bows and crossbows. It explicitly does not model entity collisions or actual bow charge.
+
+## Feature-by-feature status
+
+| Planned hack | Current finding | Implementation gate |
+|---|---|---|
+| Melee Aimbot | Existing Aim Assist has target selection and angle math; Freecam demonstrates head-rotation APIs. | Build a separate full-lock module with target filtering, configurable FOV/range, and safe disable/reset behavior. |
+| Bow Aimbot | Target selection and rotation APIs exist. | Need verified bow charge and projectile launch parameters before claiming accurate lead/arc prediction. |
+| Projectile Aimbot | Existing trajectory preview covers several projectile classes approximately. | Need verified launch-item identification, per-item physics, target motion, and a stable rotation application path. |
+| Criticals | Attack events exist, but current SDK surface does not expose verified grounded/fall-distance state. | Do not implement until the correct movement state and timing are verified. |
+| AutoClicker | MouseInputEvent observes/cancels input; no verified safe native attack invocation contract was found. | Verify game-mode attack call ABI and input-screen/focus handling. |
+| TriggerBot | Attack target events exist; no verified current crosshair entity getter contract found. | Verify HitResult entity access and ensure attack gating cannot fire through menus or blocks. |
+| AutoTool | Block action events exist. | Verify selected-slot mutation and item/tool effectiveness APIs. |
+| AntiKnockback | Actor hurt time is exposed, but that alone is not a velocity API. | Verify motion/velocity component layout and server-authoritative behavior. |
+| FastPlace | Item-use actions are observable. | Verify the client-side placement cooldown path and avoid unsafe packet spam. |
+| AutoTotem | Inventory offsets expose some item-stack fields; offhand getter signature exists. | Verify inventory iteration, item identifiers, and offhand swap ABI before modifying slots. |
+| Item ESP | Existing world actor and render infrastructure exists. | Verify item-actor classification and item-stack extraction before drawing markers. |
+| Player ESP | Existing Hitbox module already fetches nearby actors and renders player/entity boxes and optional tracers. | Prefer extending its player-only filters/configuration rather than duplicating renderer hooks. |
+| Pearl Cooldown | No verified pearl launch/throw event or server cooldown source was found. | Verify local throw detection and reset semantics; server cooldowns may be plugin-specific. |
+
+## Quality requirements
+
+- Do not register a toggle until its behavior is implemented.
+- Keep each hack independent from Aim Assist and from other modules.
+- Validate pointers, finite values, and actor lifetime before using game memory.
+- Unsubscribe listeners and remove hooks during teardown.
+- Restore any modified player/input state when a module is disabled or the player changes.
+- No anti-cheat evasion or ban-avoidance claims.
+- Keep the requested batch workflow: no build/compile until the user asks for the consolidated build and audit.
