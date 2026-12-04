@@ -69,7 +69,7 @@ void TriggerBotModule::onDisable() {
 }
 
 void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
-    if (!player || !m_gameMode || !m_hitResultGetEntity || !m_actorIsPlayer || !m_attackInternal) return;
+    if (!player) return;
 
     if (player != m_lastPlayer || player->level() != m_lastLevel || player->dimension() != m_lastDimension) {
         m_gameMode = nullptr;
@@ -79,6 +79,7 @@ void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
         m_lastAttack = {};
         return;
     }
+    if (!m_gameMode || !m_hitResultGetEntity || !m_actorIsPlayer || !m_attackInternal) return;
 
     auto* level = player->level();
     auto* hitResult = level ? level->storedHitResult() : nullptr;
@@ -112,9 +113,9 @@ void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
     if (!finite(hitPosition)) return;
 
     m_attacking = true;
-    const bool result = attack(m_gameMode, target, false, &hitPosition);
+    m_lastAttack = now;
+    (void)attack(m_gameMode, target, false, &hitPosition);
     m_attacking = false;
-    if (result) m_lastAttack = now;
 }
 
 bool TriggerBotModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
