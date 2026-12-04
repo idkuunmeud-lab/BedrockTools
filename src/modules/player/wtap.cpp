@@ -6,6 +6,7 @@
 #include <bedrocktools/events/LocalPlayerPreTickEvent.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/input/MoveInput.hpp>
+#include <pl/ModMenu.hpp>
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
