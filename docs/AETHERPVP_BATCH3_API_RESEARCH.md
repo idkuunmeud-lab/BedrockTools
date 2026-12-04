@@ -57,17 +57,6 @@ References:
 
 **Gate:** do not hard-code `+0x18` into Aether yet. These references are from other client codebases and do not prove the Android 1.26.62.1 layout. First confirm the target component's EnTT type metadata, size, member accesses, and lifetime. A read-only velocity accessor should be validated before considering any state modification. No AntiKnockback module was added.
 
-## AutoTool — read path exists; selection path is missing
-
-Current project facts:
-
-- `InventoryAccess` traverses the player's inventory container and reads stack identifiers/counts.
-- It uses `ActorGetOffhandSlot` as a read-only offhand-stack lookup.
-- `PlayerGetCarriedItem` appears as a vtable slot in `Core.hpp`; current code uses it to retrieve the carried stack.
-- The `ContainerScreenControllerSetSelectedSlot` and `GetSelectedSlotInfo` entries refer to container-screen UI selection, not a proven player hotbar mutation API.
-
-**Gate:** identify the actual player hotbar selected-slot member or supported input/action path for the Android target, including the correct network synchronization behavior. Do not reuse a container-screen setter or import offsets from another platform/version. No AutoTool module was added.
-
 ## AutoTotem — item detection exists; safe swap path is missing
 
 Current project facts:
