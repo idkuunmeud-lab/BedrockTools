@@ -167,7 +167,8 @@ void KillAuraModule::update(bedrocktools::sdk::Player* player) {
     const auto attack = reinterpret_cast<AttackInternalFn>(m_attackInternal);
 
     const ActorList actors = fetchNearby(player, &extent, kMobActorType);
-    if (!actors.begin || !actors.end || actors.end < actors.begin ||
+    if (!actors.begin || !actors.end || !actors.capacity ||
+        actors.end < actors.begin || actors.end > actors.capacity ||
         actors.end - actors.begin > 256) return;
 
     bedrocktools::sdk::Actor* bestTarget = nullptr;
