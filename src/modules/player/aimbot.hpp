@@ -28,6 +28,7 @@ private:
     void* m_actorIsInvisible = nullptr;
     void* m_fetchNearby = nullptr;
     void* m_setHeadRotation = nullptr;
+    void* m_isSolidBlockingBlock = nullptr;
     int m_rangeBlocks = 7;
     int m_fovDegrees = 70;
 };
