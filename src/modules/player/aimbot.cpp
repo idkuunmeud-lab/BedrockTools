@@ -98,7 +98,8 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
     if (reinterpret_cast<std::uintptr_t>(blockSource) < 0x10000) blockSource = nullptr;
 
     const ActorList actors = fetchNearby(player, &extent, kMobActorType);
-    if (!actors.begin || !actors.end || actors.end < actors.begin ||
+    if (!actors.begin || !actors.end || !actors.capacity ||
+        actors.end < actors.begin || actors.end > actors.capacity ||
         actors.end - actors.begin > 256) return;
 
     float bestScore = std::numeric_limits<float>::max();
