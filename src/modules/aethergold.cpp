@@ -6,11 +6,12 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,36> kFeatures{{
+constexpr std::array<AetherFeature,37> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
 {"aimbot","Aimbot","Automatically turns your view toward a valid player target.","bedrocktools.Aimbot","combat"},
 {"bow_aimbot","Bow Aimbot","Automatically aims bows and crossbows using an estimated ballistic arc.","bedrocktools.Bow Aimbot","combat"},
 {"projectile_aimbot","Projectile Aimbot","Automatically aims thrown projectiles using an estimated ballistic arc.","bedrocktools.Projectile Aimbot","combat"},
+{"triggerbot","TriggerBot","Automatically attacks players under your crosshair with a configurable delay.","bedrocktools.TriggerBot","combat"},
 {"auto_jump","AutoJump","Holds native jump input while enabled.","bedrocktools.AutoJump","movement_hacks"},
 {"auto_sneak","AutoSneak","Holds native sneak input while enabled.","bedrocktools.AutoSneak","movement_hacks"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
