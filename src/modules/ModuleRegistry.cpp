@@ -32,6 +32,7 @@
 #include "player/aimbot.hpp"
 #include "player/projectileaim.hpp"
 #include "player/triggerbot.hpp"
+#include "player/autoclicker.hpp"
 #include "player/weatherchanger.hpp"
 #include "player/nick.hpp"
 #include "misc/nodisconnect.hpp"
@@ -141,6 +142,7 @@ void registerAllModules() {
     registry.emplace<BowAimbotModule>();
     registry.emplace<ProjectileAimbotModule>();
     registry.emplace<TriggerBotModule>();
+    registry.emplace<AutoClickerModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
     registry.emplace<NoDisconnectModule>();
