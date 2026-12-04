@@ -22,13 +22,13 @@ This document records verified integration points and blockers before feature im
 | Projectile Aimbot | Implemented separately for ender pearls, snowballs, eggs and tridents, with estimated target-motion lead and ballistic aiming. | Pending consolidated compile and in-game validation. Physics are approximations based on the existing trajectory preview; line-of-sight and entity collisions are not checked. |
 | Criticals | Attack events exist, but current SDK surface does not expose verified grounded/fall-distance state. | Do not implement until the correct movement state and timing are verified. |
 | AutoClicker | MouseInputEvent observes/cancels input; no verified safe native attack invocation contract was found. | Verify game-mode attack call ABI and input-screen/focus handling. |
-| TriggerBot | Attack target events exist; no verified current crosshair entity getter contract found. | Verify HitResult entity access and ensure attack gating cannot fire through menus or blocks. |
+| TriggerBot | Implemented as a crosshair-player check using the stored HitResult, player/invisibility filters, a configurable range/delay, and the same GameModeAttackInternal ABI already used by the core hook. | Pending consolidated compile and in-game validation. The HitResultGetEntity ABI and stored hit-result freshness must be verified on the target binary; game-mode context is learned from native action events. |
 | AutoTool | Block action events exist. | Verify selected-slot mutation and item/tool effectiveness APIs. |
 | AntiKnockback | Actor hurt time is exposed, but that alone is not a velocity API. | Verify motion/velocity component layout and server-authoritative behavior. |
 | FastPlace | Item-use actions are observable. | Verify the client-side placement cooldown path and avoid unsafe packet spam. |
 | AutoTotem | Inventory offsets expose some item-stack fields; offhand getter signature exists. | Verify inventory iteration, item identifiers, and offhand swap ABI before modifying slots. |
 | Item ESP | Existing world actor and render infrastructure exists. | Verify item-actor classification and item-stack extraction before drawing markers. |
-| Player ESP | Existing Hitbox module already fetches nearby actors and renders player/entity boxes and optional tracers. | Prefer extending its player-only filters/configuration rather than duplicating renderer hooks. |
+| Player ESP | Existing Hitbox module already fetches nearby actors and renders player/entity boxes and optional tracers. | Already covered by Hitbox settings; avoid duplicating renderer hooks. |
 | Pearl Cooldown | No verified pearl launch/throw event or server cooldown source was found. | Verify local throw detection and reset semantics; server cooldowns may be plugin-specific. |
 
 ## Quality requirements
