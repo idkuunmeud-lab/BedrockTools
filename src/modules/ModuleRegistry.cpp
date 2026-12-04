@@ -26,6 +26,8 @@
 #include "hud/potionhud.hpp"
 #include "player/timechanger.hpp"
 #include "player/autosprint.hpp"
+#include "player/autojump.hpp"
+#include "player/autosneak.hpp"
 #include "player/aimassist.hpp"
 #include "player/weatherchanger.hpp"
 #include "player/nick.hpp"
@@ -129,6 +131,8 @@ void registerAllModules() {
     registry.emplace<PotCounterModule>();
     registry.emplace<QuickLootModule>();
     registry.emplace<AutoSprintModule>();
+    registry.emplace<AutoJumpModule>();
+    registry.emplace<AutoSneakModule>();
     registry.emplace<AimAssistModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
