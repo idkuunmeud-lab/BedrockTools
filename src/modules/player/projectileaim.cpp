@@ -184,7 +184,8 @@ void ProjectileAimModule::update(bedrocktools::sdk::Player* player) {
     auto setHeadRotation = reinterpret_cast<SetHeadRotationFn>(m_setHeadRotation);
 
     const ActorList actors = fetchNearby(player, &extent, kMobActorType);
-    if (!actors.begin || !actors.end || actors.end < actors.begin ||
+    if (!actors.begin || !actors.end || !actors.capacity ||
+        actors.end < actors.begin || actors.end > actors.capacity ||
         actors.end - actors.begin > 256) return;
 
     const auto now = std::chrono::steady_clock::now();
