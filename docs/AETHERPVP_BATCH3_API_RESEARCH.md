@@ -83,7 +83,7 @@ An external Bedrock Dedicated Server header describes an `ItemActor` subclass wi
 
 Reference: https://github.com/dreamguxiang/BETweaker/blob/20760c3788f4d3d71ddbc1ad10ba010a75ec501a/SDK/include/llapi/mc/ItemActor.hpp
 
-**Gate:** identify the client-side item-actor component/type, safe item-stack accessor, actor lifetime rules, and a renderer path compatible with the existing ESP/render infrastructure. Do not assume a server-side class layout is reusable in the Android client. No Item ESP module was added.
+**Gate:** the current SDK exposes the actor category word at `Actor::mCategories = 0x220`, but no named item-actor category constant or client item-actor accessor is present in the reviewed headers. The Hitbox helper accepts an externally supplied category bit rather than defining an item classification map. Identify the client-side item-actor component/type, safe item-stack accessor, actor lifetime rules, and a renderer path compatible with the existing ESP/render infrastructure. Do not assume a server-side class layout is reusable in the Android client. No Item ESP module was added.
 
 ## What this pass changed
 
