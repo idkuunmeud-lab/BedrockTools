@@ -91,7 +91,8 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
 
     for (auto* it = actors.begin; it < actors.end; ++it) {
         void* candidate = it->actor;
-        if (!candidate || candidate == player || !isPlayer(candidate)) continue;
+        if (!candidate || reinterpret_cast<std::uintptr_t>(candidate) < 0x10000 ||
+            candidate == player || !isPlayer(candidate)) continue;
         if (isInvisible && isInvisible(candidate)) continue;
 
         auto* targetActor = reinterpret_cast<bedrocktools::sdk::Actor*>(candidate);
