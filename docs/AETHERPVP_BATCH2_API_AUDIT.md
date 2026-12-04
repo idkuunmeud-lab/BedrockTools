@@ -46,3 +46,10 @@ This document records verified integration points and blockers before feature im
 
 ## Static hardening follow-up
 - Added actor-list capacity-pointer validation to Melee Aimbot and Projectile Aimbot, matching the guard already present in KillAura. This is a source-level hardening change only; it has not been compiled or runtime-tested.
+
+
+## Follow-up hardening — Aim Assist actor-list bounds
+
+- Aim Assist now validates the native actor-list `capacity` pointer and rejects `end > capacity` before iterating, matching the bounds checks already present in Melee Aimbot, Projectile Aimbot, and KillAura.
+- This is defensive pointer-range validation only; it does not establish that the target-build native ABI or returned storage lifetime is correct.
+- No compile or runtime test was performed. The four actor scanners still require validation on Minecraft Bedrock 1.26.62.1.
