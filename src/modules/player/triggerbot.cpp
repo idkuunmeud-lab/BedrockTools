@@ -83,11 +83,13 @@ void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
     m_lastPlayer = player;
     m_lastLevel = player->level();
     m_lastDimension = player->dimension();
-    if (!m_gameMode || !m_hitResultGetEntity || !m_actorIsPlayer || !m_attackInternal) return;
+    if (!m_gameMode || reinterpret_cast<std::uintptr_t>(m_gameMode) < 0x10000 ||
+        !m_hitResultGetEntity || !m_actorIsPlayer || !m_attackInternal) return;
 
     auto* level = player->level();
-    auto* hitResult = level ? level->storedHitResult() : nullptr;
-    if (!hitResult) return;
+    if (!level || reinterpret_cast<std::uintptr_t>(level) < 0x10000) return;
+    auto* hitResult = level->storedHitResult();
+    if (!hitResult || reinterpret_cast<std::uintptr_t>(hitResult) < 0x10000) return;
 
     auto getEntity = reinterpret_cast<HitResultGetEntityFn>(m_hitResultGetEntity);
     auto isPlayer = reinterpret_cast<ActorIsPlayerFn>(m_actorIsPlayer);
@@ -99,6 +101,10 @@ void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
         target == player || !isPlayer(target)) return;
     if (isInvisible && isInvisible(target)) return;
 
+    auto* playerState = player->stateVectorComponent();
+    auto* targetState = target->stateVectorComponent();
+    if (!playerState || reinterpret_cast<std::uintptr_t>(playerState) < 0x10000 ||
+        !targetState || reinterpret_cast<std::uintptr_t>(targetState) < 0x10000) return;
     const auto origin = player->position();
     const auto targetPosition = target->position();
     if (!finite(origin) || !finite(targetPosition)) return;
