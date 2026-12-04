@@ -71,6 +71,8 @@ void TriggerBotModule::onDisable() {
 
 void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
     if (!player || ModuleRegistry::get().keybindBlocked()) return;
+    const Module* autoClicker = ModuleRegistry::get().find("bedrocktools.AutoClicker");
+    if (autoClicker && autoClicker->enabled) return;
 
     const bool changedWorld = m_lastPlayer &&
         (player != m_lastPlayer || player->level() != m_lastLevel || player->dimension() != m_lastDimension);
