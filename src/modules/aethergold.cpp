@@ -6,8 +6,10 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,31> kFeatures{{
+constexpr std::array<AetherFeature,33> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
+{"auto_jump","AutoJump","Holds native jump input while enabled.","bedrocktools.AutoJump","movement_hacks"},
+{"auto_sneak","AutoSneak","Holds native sneak input while enabled.","bedrocktools.AutoSneak","movement_hacks"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
 {"ping_counter","Ping Counter","Show the server ping.","bedrocktools.Ping Counter","pvp_hud"},
@@ -42,13 +44,14 @@ constexpr std::array<AetherFeature,31> kFeatures{{
 const AetherFeature* findFeature(std::string_view key) { for (const auto& f:kFeatures) if(f.key==key) return &f; return nullptr; }
 }
 AetherGoldModule::AetherGoldModule()
-: Module("Gold Aether PvP","AetherPvP feature hub. Browse and toggle the included HUD, camera, visual, utility and performance features.") { hideInHudEditor=true; }
+: Module("Gold Aether PvP","AetherPvP feature hub. Browse and toggle the included combat, movement, HUD, camera, visual, utility and performance hacks.") { hideInHudEditor=true; }
 void AetherGoldModule::onMenuRegistered() {
 using namespace pl::modmenu;
 ConfigSchemaBuilder schema;
 schema.defaultCategory("pvp_hud")
 .category("pvp_hud","PvP HUD","Combat-relevant information overlays")
-.category("combat","Combat Hacks","Touch aim assistance and target selection")
+.category("combat","Combat Hacks","Combat assistance and target selection")
+.category("movement_hacks","Movement Hacks","Input automation and movement exploits")
 .category("utility","Utility","Movement, chat and world information")
 .category("camera","Camera","Zoom and free-look controls")
 .category("visual","Visual","Optional world-space visual aids")
