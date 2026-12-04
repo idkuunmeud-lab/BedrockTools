@@ -52,6 +52,7 @@
 #include "visual/freelook.hpp"
 #include "visual/cinematiccamera.hpp"
 #include "visual/lightoverlay.hpp"
+#include "visual/blockesp.hpp"
 #include "visual/shulkerpreview.hpp"
 #include "visual/connectedglass.hpp"
 #include "player/skinstealer.hpp"
@@ -156,6 +157,7 @@ void registerAllModules() {
     registry.emplace<HiveUtilsModule>();
     registry.emplace<FPSUnlockerModule>();
     registry.emplace<LightOverlayModule>();
+    registry.emplace<BlockEspModule>();
     registry.emplace<ShulkerPreviewModule>();
     registry.emplace<ConnectedGlassModule>();
     registry.emplace<ForceGlobalRPModule>();
