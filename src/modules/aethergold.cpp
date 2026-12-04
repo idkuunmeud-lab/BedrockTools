@@ -39,7 +39,7 @@ constexpr std::array<AetherFeature,40> kFeatures{{
 {"world_time","World Time","Display the in-world clock in 12-hour or 24-hour format.","bedrocktools.World Time","utility"},
 {"chat_timestamps","Chat Timestamps","Add local timestamps to supported chat and system messages.","bedrocktools.Chat Timestamps","utility"},
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
-{"freelook","Freelook","Look around without changing your player's facing or movement direction.","bedrocktools.Freelook","camera"},
+{"freecam","Freecam","Move the camera independently while keeping your player in place.","bedrocktools.Freecam","camera"},
 {"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
 {"block_esp","Block ESP","Highlight ores, storage blocks, beds and utility blocks through terrain.","bedrocktools.Block ESP","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
