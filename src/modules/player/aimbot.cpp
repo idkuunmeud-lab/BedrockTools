@@ -77,6 +77,8 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
     if ((aimAssist && aimAssist->enabled) || (bowAim && bowAim->enabled) ||
         (projectileAim && projectileAim->enabled)) return;
 
+    auto* playerState = player->stateVectorComponent();
+    if (!playerState || reinterpret_cast<std::uintptr_t>(playerState) < 0x10000) return;
     const auto origin = player->position();
     const auto currentRotation = player->rotation();
     if (!finite(origin) || !std::isfinite(currentRotation.x) || !std::isfinite(currentRotation.y)) return;
@@ -91,7 +93,9 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
     auto setHeadRotation = reinterpret_cast<SetHeadRotationFn>(m_setHeadRotation);
     auto isSolidBlockingBlock = reinterpret_cast<IsSolidBlockingBlockFn>(m_isSolidBlockingBlock);
     auto* dimension = player->dimension();
-    void* blockSource = dimension ? dimension->blockSource() : nullptr;
+    void* blockSource = dimension && reinterpret_cast<std::uintptr_t>(dimension) >= 0x10000
+        ? dimension->blockSource() : nullptr;
+    if (reinterpret_cast<std::uintptr_t>(blockSource) < 0x10000) blockSource = nullptr;
 
     const ActorList actors = fetchNearby(player, &extent, kMobActorType);
     if (!actors.begin || !actors.end || actors.end < actors.begin ||
@@ -108,6 +112,8 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
         if (isInvisible && isInvisible(candidate)) continue;
 
         auto* targetActor = reinterpret_cast<bedrocktools::sdk::Actor*>(candidate);
+        auto* targetState = targetActor->stateVectorComponent();
+        if (!targetState || reinterpret_cast<std::uintptr_t>(targetState) < 0x10000) continue;
         const auto target = targetActor->position();
         if (!finite(target)) continue;
 
