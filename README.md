@@ -9,7 +9,7 @@ The source is public so people can study how a real LeviLauncher mod is structur
 ## Features
 
 - Native C++20 mod built for LeviLauncher and Preloader
-- **59 registered modules**, including the Aether Gold feature hub
+- **60 registered modules**, including the Aether Gold feature hub
 - Public headers for Minecraft wrappers, offsets, signatures and utilities
 - Typed event system with runtime subscriptions for other native mods
 - LeviLauncher mod-menu integration and persistent configuration
@@ -19,7 +19,7 @@ The source is public so people can study how a real LeviLauncher mod is structur
 
 The list below reflects the modules currently registered in src/modules/ModuleRegistry.cpp. A registered module is not automatically certified for every Minecraft version; version-sensitive features still require runtime testing.
 
-**Visual and camera:** Chunk Border, Cinematic Camera, Colored Lights, Connected Glass, Fog Color, FPS Unlocker, Freecam, Fullbright, Glint Color, Hitbox, Light Overlay, Map Preview, Motion Blur, NoFog, Performance Profile, Projectile Trajectory Preview, Shulker Preview, Swing Modifier, Third Person Nametag, TNT Timer, View Model, Zoom.
+**Visual and camera:** Block ESP, Chunk Border, Cinematic Camera, Colored Lights, Connected Glass, Fog Color, FPS Unlocker, Freecam, Fullbright, Glint Color, Hitbox, Light Overlay, Map Preview, Motion Blur, NoFog, Performance Profile, Projectile Trajectory Preview, Shulker Preview, Swing Modifier, Third Person Nametag, TNT Timer, View Model, Zoom.
 
 **HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Target Info, Speed Display, Tablist, Totem Counter, World Time.
 
