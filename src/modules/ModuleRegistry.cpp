@@ -29,6 +29,7 @@
 #include "player/autojump.hpp"
 #include "player/autosneak.hpp"
 #include "player/aimassist.hpp"
+#include "player/aimbot.hpp"
 #include "player/weatherchanger.hpp"
 #include "player/nick.hpp"
 #include "misc/nodisconnect.hpp"
@@ -134,6 +135,7 @@ void registerAllModules() {
     registry.emplace<AutoJumpModule>();
     registry.emplace<AutoSneakModule>();
     registry.emplace<AimAssistModule>();
+    registry.emplace<AimbotModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
     registry.emplace<NoDisconnectModule>();
