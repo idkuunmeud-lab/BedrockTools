@@ -6,7 +6,7 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,30> kFeatures{{
+constexpr std::array<AetherFeature,31> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
@@ -32,6 +32,7 @@ constexpr std::array<AetherFeature,30> kFeatures{{
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
 {"freelook","Freelook","Look around without changing your player's facing or movement direction.","bedrocktools.Freelook","camera"},
 {"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
+{"block_esp","Block ESP","Highlight ores, storage blocks, beds and utility blocks through terrain.","bedrocktools.Block ESP","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
 {"swing_modifier","Swing Modifier","Customize the visual first-person swing animation.","bedrocktools.Swing Modifier","visual"},
 {"chunk_border","Chunk Border","Draw chunk boundaries for world orientation.","bedrocktools.Chunk Border","visual"},
