@@ -44,14 +44,14 @@ The hub links existing BedrockTools modules; it does not duplicate implementatio
 | World Time | bedrocktools.World Time | Utility |
 | Chat Timestamps | bedrocktools.Chat Timestamps | Utility |
 | Zoom | bedrocktools.Zoom | Camera |
-| Freelook | bedrocktools.Freelook | Camera |
+| Freecam | bedrocktools.Freecam | Camera |
 | Chunk Border | bedrocktools.Chunk Border | Visual |
 | Low Graphics Profile | bedrocktools.Low Graphics Profile | Performance |
 | Projectile Trajectory Preview | bedrocktools.Projectile Trajectory Preview | PvP HUD |
 
 ## Compatibility notes
 - Zoom uses BedrockTools' own resolved FOV/turn-delta signatures. Xelo's implementation is not copied.
-- Freelook resolves and installs its own camera hooks and checks required handles before reporting itself available.
+- Freecam resolves and installs its own camera hooks and checks required handles before reporting itself available.
 - Chunk Border uses a version-sensitive RenderLevel/tessellator path and remains an independent opt-in module.
 - Chat Heads is not bundled into this batch: it hooks several UI/player-list paths and performs player/message cache work. It needs a separate performance and signature audit first.
 - Baritone-bedrock is not integrated as autonomous movement/mining. Its assumptions do not map to the current HUD-first task.
