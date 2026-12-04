@@ -168,6 +168,8 @@ void ProjectileAimModule::update(bedrocktools::sdk::Player* player) {
         m_lastDimension = player->dimension();
     }
 
+    auto* playerState = player->stateVectorComponent();
+    if (!playerState || reinterpret_cast<std::uintptr_t>(playerState) < 0x10000) return;
     const auto origin = player->position();
     const auto currentRotation = player->rotation();
     if (!finite(origin) || !std::isfinite(currentRotation.x) || !std::isfinite(currentRotation.y)) return;
@@ -196,7 +198,10 @@ void ProjectileAimModule::update(bedrocktools::sdk::Player* player) {
             candidate == player || !isPlayer(candidate)) continue;
         if (isInvisible && isInvisible(candidate)) continue;
 
-        const auto target = reinterpret_cast<bedrocktools::sdk::Actor*>(candidate)->position();
+        auto* targetActor = reinterpret_cast<bedrocktools::sdk::Actor*>(candidate);
+        auto* targetState = targetActor->stateVectorComponent();
+        if (!targetState || reinterpret_cast<std::uintptr_t>(targetState) < 0x10000) continue;
+        const auto target = targetActor->position();
         if (!finite(target)) continue;
 
         bedrocktools::sdk::Vec3 velocity{};
