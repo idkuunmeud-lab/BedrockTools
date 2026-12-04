@@ -71,14 +71,15 @@ void TriggerBotModule::onDisable() {
 void TriggerBotModule::update(bedrocktools::sdk::Player* player) {
     if (!player) return;
 
-    if (player != m_lastPlayer || player->level() != m_lastLevel || player->dimension() != m_lastDimension) {
+    const bool changedWorld = m_lastPlayer &&
+        (player != m_lastPlayer || player->level() != m_lastLevel || player->dimension() != m_lastDimension);
+    if (changedWorld) {
         m_gameMode = nullptr;
-        m_lastPlayer = player;
-        m_lastLevel = player->level();
-        m_lastDimension = player->dimension();
         m_lastAttack = {};
-        return;
     }
+    m_lastPlayer = player;
+    m_lastLevel = player->level();
+    m_lastDimension = player->dimension();
     if (!m_gameMode || !m_hitResultGetEntity || !m_actorIsPlayer || !m_attackInternal) return;
 
     auto* level = player->level();
