@@ -84,7 +84,11 @@ const std::vector<Module*>& ModuleRegistry::modules() const {
 
 void ModuleRegistry::initialize() {
     if (mInitialized) return;
-    // Initialize only modules enabled by the saved configuration. Disabled modules\n    // must not install game hooks or touch version-sensitive game state at startup.\n    for (auto* module : mView) {\n        if (module->enabled) module->initializeOnce();\n    }
+    // Initialize only modules enabled by the saved configuration. Disabled modules
+    // must not install game hooks or touch version-sensitive game state at startup.
+    for (auto* module : mView) {
+        if (module->enabled) module->initializeOnce();
+    }
     mInitialized = true;
 }
 
