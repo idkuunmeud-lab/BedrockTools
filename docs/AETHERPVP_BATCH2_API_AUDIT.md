@@ -42,3 +42,7 @@ This document records verified integration points and blockers before feature im
 - Restore any modified player/input state when a module is disabled or the player changes.
 - No anti-cheat evasion or ban-avoidance claims.
 - Keep the requested batch workflow: no build/compile until the user asks for the consolidated build and audit.
+
+
+## Static hardening follow-up
+- Added actor-list capacity-pointer validation to Melee Aimbot and Projectile Aimbot, matching the guard already present in KillAura. This is a source-level hardening change only; it has not been compiled or runtime-tested.
