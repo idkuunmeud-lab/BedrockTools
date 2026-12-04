@@ -53,3 +53,10 @@ This document records verified integration points and blockers before feature im
 - Aim Assist now validates the native actor-list `capacity` pointer and rejects `end > capacity` before iterating, matching the bounds checks already present in Melee Aimbot, Projectile Aimbot, and KillAura.
 - This is defensive pointer-range validation only; it does not establish that the target-build native ABI or returned storage lifetime is correct.
 - No compile or runtime test was performed. The four actor scanners still require validation on Minecraft Bedrock 1.26.62.1.
+
+
+## Rotation arbitration follow-up
+
+- Bow Aimbot and Projectile Aimbot now use deterministic mutual exclusion: Bow Aimbot takes priority if both toggles are enabled, preventing both modules from writing competing rotations in the same tick.
+- This only resolves the two projectile modules' rotation conflict. It does not validate projectile physics, target selection, or the native rotation setter ABI.
+- No compile or runtime test was performed.
