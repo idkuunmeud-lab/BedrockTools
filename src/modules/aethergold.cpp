@@ -6,8 +6,15 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,33> kFeatures{{
+constexpr std::array<AetherFeature,40> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
+{"aimbot","Aimbot","Automatically turns your view toward a valid player target.","bedrocktools.Aimbot","combat"},
+{"bow_aimbot","Bow Aimbot","Automatically aims bows and crossbows using an estimated ballistic arc.","bedrocktools.Bow Aimbot","combat"},
+{"projectile_aimbot","Projectile Aimbot","Automatically aims thrown projectiles using an estimated ballistic arc.","bedrocktools.Projectile Aimbot","combat"},
+{"triggerbot","TriggerBot","Automatically attacks players under your crosshair with a configurable delay.","bedrocktools.TriggerBot","combat"},
+{"auto_clicker","AutoClicker","Repeats attacks while the native attack input is held.","bedrocktools.AutoClicker","combat"},
+{"wtap","WTap","Briefly releases sprint after attacking a player to reset sprint timing.","bedrocktools.WTap","combat"},
+{"kill_aura","KillAura","Automatically attacks the nearest visible player inside the configured range.","bedrocktools.KillAura","combat"},
 {"auto_jump","AutoJump","Holds native jump input while enabled.","bedrocktools.AutoJump","movement_hacks"},
 {"auto_sneak","AutoSneak","Holds native sneak input while enabled.","bedrocktools.AutoSneak","movement_hacks"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
@@ -32,7 +39,7 @@ constexpr std::array<AetherFeature,33> kFeatures{{
 {"world_time","World Time","Display the in-world clock in 12-hour or 24-hour format.","bedrocktools.World Time","utility"},
 {"chat_timestamps","Chat Timestamps","Add local timestamps to supported chat and system messages.","bedrocktools.Chat Timestamps","utility"},
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
-{"freelook","Freelook","Look around without changing your player's facing or movement direction.","bedrocktools.Freelook","camera"},
+{"freecam","Freecam","Move the camera independently while keeping your player in place.","bedrocktools.Freecam","camera"},
 {"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
 {"block_esp","Block ESP","Highlight ores, storage blocks, beds and utility blocks through terrain.","bedrocktools.Block ESP","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
