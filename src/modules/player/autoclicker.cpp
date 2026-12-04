@@ -1,6 +1,7 @@
 #include "autoclicker.hpp"
 
 #include "config/ConfigManager.hpp"
+#include "modules/ModuleRegistry.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/events/GameModeActionEvent.hpp>
 #include <bedrocktools/events/LocalPlayerTickEvent.hpp>
@@ -69,7 +70,7 @@ void AutoClickerModule::onDisable() {
 }
 
 void AutoClickerModule::update(bedrocktools::sdk::Player* player) {
-    if (!player) return;
+    if (!player || ModuleRegistry::get().keybindBlocked()) return;
 
     const bool changedWorld = m_lastPlayer &&
         (player != m_lastPlayer || player->level() != m_lastLevel || player->dimension() != m_lastDimension);
