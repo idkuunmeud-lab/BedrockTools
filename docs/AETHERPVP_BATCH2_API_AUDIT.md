@@ -17,7 +17,7 @@ This document records verified integration points and blockers before feature im
 
 | Planned hack | Current finding | Implementation gate |
 |---|---|---|
-| Melee Aimbot | Existing Aim Assist has target selection and angle math; Freecam demonstrates head-rotation APIs. | Build a separate full-lock module with target filtering, configurable FOV/range, and safe disable/reset behavior. |
+| Melee Aimbot | Implemented as a separate full-lock module with configurable range/FOV, player/invisibility filtering, and native head-rotation synchronization. | Pending consolidated compile and in-game validation; target visibility/line-of-sight is not yet checked. |
 | Bow Aimbot | Target selection and rotation APIs exist. | Need verified bow charge and projectile launch parameters before claiming accurate lead/arc prediction. |
 | Projectile Aimbot | Existing trajectory preview covers several projectile classes approximately. | Need verified launch-item identification, per-item physics, target motion, and a stable rotation application path. |
 | Criticals | Attack events exist, but current SDK surface does not expose verified grounded/fall-distance state. | Do not implement until the correct movement state and timing are verified. |
