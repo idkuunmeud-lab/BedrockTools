@@ -1,4 +1,5 @@
 #include "blockesp.hpp"
+#include "config/ConfigManager.hpp"
 
 #include "core/RenderState.hpp"
 #include "core/memory/Hooks.hpp"
