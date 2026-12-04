@@ -179,8 +179,28 @@ void clearMarkers() {
     g_markers.clear();
 }
 
+const std::vector<BlockPos>& scanOffsets() {
+    static const std::vector<BlockPos> offsets = [] {
+        std::vector<BlockPos> values;
+        values.reserve((kHorizontalRadius * 2 + 1) * (kHorizontalRadius * 2 + 1) *
+                       (kVerticalRadius * 2 + 1));
+        for (int x = -kHorizontalRadius; x <= kHorizontalRadius; ++x)
+            for (int y = -kVerticalRadius; y <= kVerticalRadius; ++y)
+                for (int z = -kHorizontalRadius; z <= kHorizontalRadius; ++z)
+                    values.push_back({x, y, z});
+        std::sort(values.begin(), values.end(), [](const BlockPos& left, const BlockPos& right) {
+            const int leftDistance = left.x * left.x + left.y * left.y + left.z * left.z;
+            const int rightDistance = right.x * right.x + right.y * right.y + right.z * right.z;
+            return leftDistance < rightDistance;
+        });
+        return values;
+    }();
+    return offsets;
+}
+
 void scanNearbyBlocks(void* player) {
-    if (!g_blockEsp || !g_blockEsp->enabled || !player || !g_getBlock) {
+    if (!g_blockEsp || !g_blockEsp->enabled || !player || !g_getBlock ||
+        (!g_blockEsp->showOres && !g_blockEsp->showContainers && !g_blockEsp->showBedsAndUtility)) {
         clearMarkers();
         return;
     }
@@ -224,20 +244,21 @@ void scanNearbyBlocks(void* player) {
     found.reserve(kMaxMarkers);
     void* source = reinterpret_cast<void*>(blockSource);
 
-    for (int x = -kHorizontalRadius; x <= kHorizontalRadius && found.size() < kMaxMarkers; ++x) {
-        for (int y = -kVerticalRadius; y <= kVerticalRadius && found.size() < kMaxMarkers; ++y) {
-            for (int z = -kHorizontalRadius; z <= kHorizontalRadius && found.size() < kMaxMarkers; ++z) {
-                const BlockPos blockPos{center.x + x, center.y + y, center.z + z};
-                void* block = g_getBlock(source, blockPos);
-                if (!block || reinterpret_cast<std::uintptr_t>(block) < 0x1000) continue;
+    for (const BlockPos& offset : scanOffsets()) {
+        const BlockPos blockPos{
+            center.x + offset.x,
+            center.y + offset.y,
+            center.z + offset.z
+        };
+        void* block = g_getBlock(source, blockPos);
+        if (!block || reinterpret_cast<std::uintptr_t>(block) < 0x1000) continue;
 
-                const auto* fullName = reinterpret_cast<bedrocktools::sdk::Block*>(block)->fullName();
-                if (!fullName || fullName->empty() || fullName->size() > 128) continue;
+        const auto* fullName = reinterpret_cast<bedrocktools::sdk::Block*>(block)->fullName();
+        if (!fullName || fullName->empty() || fullName->size() > 128) continue;
 
-                const std::uint32_t color = classifyBlock(*fullName, *g_blockEsp);
-                if (color != 0) found.push_back({blockPos, color});
-            }
-        }
+        const std::uint32_t color = classifyBlock(*fullName, *g_blockEsp);
+        if (color != 0) found.push_back({blockPos, color});
+        if (found.size() >= kMaxMarkers) break;
     }
 
     std::lock_guard lock(g_markersMutex);
