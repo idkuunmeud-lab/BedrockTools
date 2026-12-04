@@ -154,7 +154,6 @@ void ProjectileAimModule::update(bedrocktools::sdk::Player* player) {
     // Bow Aimbot has deterministic priority if both toggles are enabled.
     const auto& registry = ModuleRegistry::get();
     const Module* bowAimbot = registry.find("bedrocktools.Bow Aimbot");
-    const Module* projectileAimbot = registry.find("bedrocktools.Projectile Aimbot");
     if (m_mode == Mode::Thrown && bowAimbot && bowAimbot->enabled) {
         m_motionSamples.clear();
         return;
