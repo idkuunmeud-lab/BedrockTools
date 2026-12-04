@@ -141,7 +141,8 @@ void AimAssistModule::updateTarget(bedrocktools::sdk::Player* player) {
     bedrocktools::sdk::Vec3 extent{
         static_cast<float>(range), static_cast<float>(range), static_cast<float>(range)};
     ActorList actors = g_actorFetchNearby(player, &extent, kMobActorType);
-    if (!actors.begin || !actors.end || actors.end < actors.begin ||
+    if (!actors.begin || !actors.end || !actors.capacity ||
+        actors.end < actors.begin || actors.end > actors.capacity ||
         actors.end - actors.begin > 256) {
         std::lock_guard lock(m_mutex);
         m_localPlayer = player;
