@@ -18,8 +18,8 @@ This document records verified integration points and blockers before feature im
 | Planned hack | Current finding | Implementation gate |
 |---|---|---|
 | Melee Aimbot | Implemented as a separate full-lock module with configurable range/FOV, player/invisibility filtering, and native head-rotation synchronization. | Pending consolidated compile and in-game validation; target visibility/line-of-sight is not yet checked. |
-| Bow Aimbot | Target selection and rotation APIs exist. | Need verified bow charge and projectile launch parameters before claiming accurate lead/arc prediction. |
-| Projectile Aimbot | Existing trajectory preview covers several projectile classes approximately. | Need verified launch-item identification, per-item physics, target motion, and a stable rotation application path. |
+| Bow Aimbot | Implemented as a separate ballistic-aim module with target-motion estimation and native rotation synchronization. | Pending consolidated compile and in-game validation. Current SDK does not expose exact bow charge, so it explicitly assumes a fully charged bow/crossbow; arc physics are estimates and line-of-sight is not checked. |
+| Projectile Aimbot | Implemented separately for ender pearls, snowballs, eggs and tridents, with estimated target-motion lead and ballistic aiming. | Pending consolidated compile and in-game validation. Physics are approximations based on the existing trajectory preview; line-of-sight and entity collisions are not checked. |
 | Criticals | Attack events exist, but current SDK surface does not expose verified grounded/fall-distance state. | Do not implement until the correct movement state and timing are verified. |
 | AutoClicker | MouseInputEvent observes/cancels input; no verified safe native attack invocation contract was found. | Verify game-mode attack call ABI and input-screen/focus handling. |
 | TriggerBot | Attack target events exist; no verified current crosshair entity getter contract found. | Verify HitResult entity access and ensure attack gating cannot fire through menus or blocks. |
