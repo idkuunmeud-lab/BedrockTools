@@ -17,6 +17,7 @@ namespace {
 using ActorIsPlayerFn = bool (*)(void*);
 using ActorIsInvisibleFn = bool (*)(void*);
 using SetHeadRotationFn = void (*)(bedrocktools::sdk::Player*, float, float);
+using IsSolidBlockingBlockFn = bool (*)(void*, const bedrocktools::sdk::BlockPos&);
 struct DistanceSortedActor { void* actor; float distance; float padding; };
 struct ActorList { DistanceSortedActor* begin; DistanceSortedActor* end; DistanceSortedActor* capacity; };
 using ActorFetchNearbyFn = ActorList (*)(void*, void*, int);
@@ -51,6 +52,7 @@ void AimbotModule::onInit() {
     m_actorIsInvisible = reinterpret_cast<void*>(bedrocktools::memory::resolve(SignatureId::ActorIsInvisible));
     m_fetchNearby = reinterpret_cast<void*>(bedrocktools::memory::resolve(SignatureId::ActorFetchNearbyActorsSorted));
     m_setHeadRotation = reinterpret_cast<void*>(bedrocktools::memory::resolve(SignatureId::ActorSetHeadRotation));
+    m_isSolidBlockingBlock = reinterpret_cast<void*>(bedrocktools::memory::resolve(SignatureId::BlockSourceIsSolidBlockingBlock));
 
     if (!m_tickSubscription) {
         m_tickSubscription = bedrocktools::events::bus().subscribe<
@@ -80,6 +82,9 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
     auto isPlayer = reinterpret_cast<ActorIsPlayerFn>(m_actorIsPlayer);
     auto isInvisible = reinterpret_cast<ActorIsInvisibleFn>(m_actorIsInvisible);
     auto setHeadRotation = reinterpret_cast<SetHeadRotationFn>(m_setHeadRotation);
+    auto isSolidBlockingBlock = reinterpret_cast<IsSolidBlockingBlockFn>(m_isSolidBlockingBlock);
+    auto* dimension = player->dimension();
+    void* blockSource = dimension ? dimension->blockSource() : nullptr;
 
     const ActorList actors = fetchNearby(player, &extent, kMobActorType);
     if (!actors.begin || !actors.end || actors.end < actors.begin ||
@@ -98,6 +103,26 @@ void AimbotModule::update(bedrocktools::sdk::Player* player) {
         auto* targetActor = reinterpret_cast<bedrocktools::sdk::Actor*>(candidate);
         const auto target = targetActor->position();
         if (!finite(target)) continue;
+
+        if (blockSource && isSolidBlockingBlock) {
+            const bedrocktools::sdk::Vec3 start{origin.x, origin.y + 1.62f, origin.z};
+            const bedrocktools::sdk::Vec3 end{target.x, target.y + 1.30f, target.z};
+            const float sx = end.x - start.x;
+            const float sy = end.y - start.y;
+            const float sz = end.z - start.z;
+            const float lineLength = std::sqrt(sx * sx + sy * sy + sz * sz);
+            const int samples = std::clamp(static_cast<int>(std::ceil(lineLength / 0.25f)), 1, 256);
+            bool blocked = false;
+            for (int sample = 1; sample < samples; ++sample) {
+                const float t = static_cast<float>(sample) / static_cast<float>(samples);
+                const bedrocktools::sdk::BlockPos block{
+                    static_cast<int>(std::floor(start.x + sx * t)),
+                    static_cast<int>(std::floor(start.y + sy * t)),
+                    static_cast<int>(std::floor(start.z + sz * t))};
+                if (isSolidBlockingBlock(blockSource, block)) { blocked = true; break; }
+            }
+            if (blocked) continue;
+        }
 
         const float dx = target.x - origin.x;
         const float dy = target.y + 1.30f - (origin.y + 1.62f);
