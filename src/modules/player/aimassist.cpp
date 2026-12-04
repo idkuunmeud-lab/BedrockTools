@@ -1,6 +1,7 @@
 #include "aimassist.hpp"
 
 #include "config/ConfigManager.hpp"
+#include "modules/ModuleRegistry.hpp"
 #include "core/memory/Hooks.hpp"
 #include <bedrocktools/events/LocalPlayerTickEvent.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
@@ -194,6 +195,10 @@ void AimAssistModule::updateTarget(bedrocktools::sdk::Player* player) {
 
 void AimAssistModule::adjustTurn(
     bedrocktools::sdk::Player* player, bedrocktools::sdk::Vec2* delta) {
+    const auto& registry = ModuleRegistry::get();
+    const Module* bowAim = registry.find("bedrocktools.Bow Aimbot");
+    const Module* projectileAim = registry.find("bedrocktools.Projectile Aimbot");
+    if ((bowAim && bowAim->enabled) || (projectileAim && projectileAim->enabled)) return;
     if (!player || !delta || !std::isfinite(delta->x) || !std::isfinite(delta->y) ||
         std::abs(delta->x) + std::abs(delta->y) < 0.05f) return;
 
