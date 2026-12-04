@@ -34,6 +34,7 @@
 #include "player/triggerbot.hpp"
 #include "player/autoclicker.hpp"
 #include "player/wtap.hpp"
+#include "player/killaura.hpp"
 #include "player/weatherchanger.hpp"
 #include "player/nick.hpp"
 #include "misc/nodisconnect.hpp"
@@ -145,6 +146,7 @@ void registerAllModules() {
     registry.emplace<TriggerBotModule>();
     registry.emplace<AutoClickerModule>();
     registry.emplace<WTapModule>();
+    registry.emplace<KillAuraModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
     registry.emplace<NoDisconnectModule>();
