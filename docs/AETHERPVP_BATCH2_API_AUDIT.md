@@ -60,3 +60,9 @@ This document records verified integration points and blockers before feature im
 - Bow Aimbot and Projectile Aimbot now use deterministic mutual exclusion: Bow Aimbot takes priority if both toggles are enabled, preventing both modules from writing competing rotations in the same tick.
 - This only resolves the two projectile modules' rotation conflict. It does not validate projectile physics, target selection, or the native rotation setter ABI.
 - No compile or runtime test was performed.
+
+
+## ModuleRegistry formatting correction
+
+- Fixed an escaped-newline insertion in `ModuleRegistry::initialize()` so the enabled-module initialization loop is actual C++ source rather than text embedded in a line comment.
+- Verified the corrected source contains no literal `\\n` sequences in that file. This was a source inspection and GitHub commit only; no compilation was run.
