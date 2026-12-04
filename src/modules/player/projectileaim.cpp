@@ -1,6 +1,7 @@
 #include "projectileaim.hpp"
 
 #include "config/ConfigManager.hpp"
+#include "modules/ModuleRegistry.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/events/LocalPlayerTickEvent.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
@@ -149,6 +150,16 @@ void ProjectileAimModule::onDisable() {
 }
 
 void ProjectileAimModule::update(bedrocktools::sdk::Player* player) {
+    // Keep the two projectile aim modes from fighting over the same camera rotation.
+    // Bow Aimbot has deterministic priority if both toggles are enabled.
+    const auto& registry = ModuleRegistry::get();
+    const Module* bowAimbot = registry.find("bedrocktools.Bow Aimbot");
+    const Module* projectileAimbot = registry.find("bedrocktools.Projectile Aimbot");
+    if ((m_mode == Mode::Bow && projectileAimbot && projectileAimbot->enabled) ||
+        (m_mode == Mode::Thrown && bowAimbot && bowAimbot->enabled)) {
+        m_motionSamples.clear();
+        return;
+    }
     if (!player || !m_actorIsPlayer || !m_fetchNearby || !m_setHeadRotation) {
         m_motionSamples.clear();
         return;
