@@ -1,6 +1,7 @@
 #include "aimbot.hpp"
 
 #include "config/ConfigManager.hpp"
+#include "modules/ModuleRegistry.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <bedrocktools/events/LocalPlayerTickEvent.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
@@ -69,6 +70,12 @@ void AimbotModule::onDisable() {
 
 void AimbotModule::update(bedrocktools::sdk::Player* player) {
     if (!player || !m_actorIsPlayer || !m_fetchNearby || !m_setHeadRotation) return;
+    const auto& registry = ModuleRegistry::get();
+    const Module* aimAssist = registry.find("bedrocktools.Aim Assist");
+    const Module* bowAim = registry.find("bedrocktools.Bow Aimbot");
+    const Module* projectileAim = registry.find("bedrocktools.Projectile Aimbot");
+    if ((aimAssist && aimAssist->enabled) || (bowAim && bowAim->enabled) ||
+        (projectileAim && projectileAim->enabled)) return;
 
     const auto origin = player->position();
     const auto currentRotation = player->rotation();
