@@ -140,7 +140,7 @@ Branch: `aetherpvp/planned-hacks-batch-3`
 
 - Added `AutoWalkModule` using the existing `LocalPlayerPreTickEvent` and `MoveInputComponent::mRawInputState` path; it holds the existing `MoveInputState::Flag::Up` input while enabled.
 - Added the module to `ModuleRegistry` and exposed it in the AetherPvP movement-hacks category.
-- Exposed the already-existing `AutoSprintModule` in the AetherPvP feature hub; its implementation was not changed.
+- Exposed the already-existing `AutoSprintModule` in the AetherPvP feature hub and hardened its event-listener lifecycle by storing the subscription and unsubscribing during destruction.
 - The source follows the AutoJump/AutoSneak subscription lifecycle pattern and unsubscribes on destruction.
 - Static source checks only: registration, feature mapping, and input flag references were inspected. No compilation, target-binary ABI validation, or in-game test has been performed.
 - AutoWalk is an input hold, not pathfinding: it does not steer around obstacles, choose a route, or guarantee forward movement in every movement state.
