@@ -203,7 +203,9 @@ void restoreInput(sdk::Player* player, bool finishing) {
 }
 
 void discardSession(sdk::Player* player) {
-    if (session.player == player && session.hasInput) {
+    // Only restore into the same still-current player/world context. During a
+    // world transition, the previous actor pointer may already be invalid.
+    if (session.player == player && session.hasInput && samePlayer(player)) {
         if (auto* input = sdk::moveInputComponent(player)) {
             input->mFlagValues.value = static_cast<std::uint16_t>(
                 (input->mFlagValues.value & ~movementFlags) | session.inputFlags);
@@ -315,7 +317,7 @@ int perspectiveDetour(void* self) {
 void synchronizePlayer(sdk::Player* player) {
     std::lock_guard lock(stateMutex);
     if (!player || (session.player && !samePlayer(player))) {
-        restoreProcessedMoveInput(session.player);
+        // The previous player may have been destroyed; discard without dereferencing it.
         discardSession(player);
         if (moduleInstance) moduleInstance->resetInput();
         return;
