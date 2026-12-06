@@ -132,3 +132,15 @@ The uploaded binary contains `ItemActorFlagComponent` metadata and item-actor pa
 The uploaded library does not yet qualify as the confirmed 1.26.62.1 target because it contains the embedded version string `1.26.66.01_RC0`. First verify whether the file was extracted from the installed stable app or from another/preview package. If the installed game truly reports 1.26.62.1, provide the library exported from that exact installed package.
 
 After the version is reconciled, the next technical task is to recover and validate component metadata/layouts and member accesses against the matching binary. The strings alone are not sufficient to approve offsets or state writes.
+
+
+## Batch 3 implementation update — AutoWalk and feature-hub coverage
+
+Branch: `aetherpvp/planned-hacks-batch-3`
+
+- Added `AutoWalkModule` using the existing `LocalPlayerPreTickEvent` and `MoveInputComponent::mRawInputState` path; it holds the existing `MoveInputState::Flag::Up` input while enabled.
+- Added the module to `ModuleRegistry` and exposed it in the AetherPvP movement-hacks category.
+- Exposed the already-existing `AutoSprintModule` in the AetherPvP feature hub; its implementation was not changed.
+- The source follows the AutoJump/AutoSneak subscription lifecycle pattern and unsubscribes on destruction.
+- Static source checks only: registration, feature mapping, and input flag references were inspected. No compilation, target-binary ABI validation, or in-game test has been performed.
+- AutoWalk is an input hold, not pathfinding: it does not steer around obstacles, choose a route, or guarantee forward movement in every movement state.
