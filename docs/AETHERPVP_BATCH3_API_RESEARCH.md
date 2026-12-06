@@ -163,3 +163,12 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - `discardSession()` now restores saved movement flags only when the supplied player pointer is the same as the session player and `samePlayer()` confirms the recorded level and dimension still match. If the context changed, it discards the cached session rather than writing stale state into a potentially recycled actor.
 - This is a defensive source-level change. It intentionally prioritizes avoiding stale-pointer access over restoring state to an actor that is no longer the current player.
 - No compilation or runtime test was performed.
+
+
+### Freecam non-finite camera-state guards
+
+- Commit `529914e73ce460dadb055766c20f4048cadf62e2` adds finite-value checks around Freecam movement and camera transforms.
+- Non-finite analog input components are treated as neutral input; non-finite yaw falls back to a neutral heading; invalid elapsed-time values fall back to the normal tick estimate.
+- Camera base/offset values and the next calculated offset are checked before updating state. The renderer camera position is written only when the resulting position is finite.
+- This reduces the chance that a corrupted or uninitialized float propagates into the renderer transform. It does not validate the native renderer or EnTT ABI.
+- No compilation or runtime test was performed.
