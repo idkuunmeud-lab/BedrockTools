@@ -1,6 +1,6 @@
 # AetherPvP — API research notes (Batch 3)
 
-Date: 2026-12-04  
+Date: 2026-12-07  
 Target reported by user: Minecraft Bedrock Android 1.26.62.1  
 Code branch reviewed: `aetherpvp/planned-hacks-batch-2`
 
@@ -13,6 +13,37 @@ The user-provided `BedrockTools-main.zip` was inspected as a source snapshot, no
 - The archive is the repository's `main` snapshot. The current work branch is `aetherpvp/planned-hacks-batch-2`.
 - `levimod.json` declares the compatibility pattern `1.26.6X.X`; this is a declared compatibility range, not proof of runtime behavior on 1.26.62.1.
 - SDK header version: `1.5.12`.
+
+## Uploaded target-binary inspection — important version discrepancy
+
+The user uploaded `libminecraftpe.so`. Direct ELF inspection produced:
+
+- File size: 342,231,392 bytes.
+- SHA-256: `3c24bf3a20471be41449f1e5cd9354c657995468e412d1631d9828b3f3824892`.
+- ELF64, little-endian, AArch64 shared object.
+- Android API target: 26.
+- Built by Android NDK r28c.
+- Build ID: `e96ddd68541814923c35460f8b99f27a66c51232`.
+- The binary is stripped, but its dynamic symbol table contains 91,693 entries.
+- A printable embedded build/version string is `1.26.66.01_RC0`.
+
+**Important:** the embedded `1.26.66.01_RC0` string does not match the user's previously reported installed version `1.26.62.1`. It is strong evidence that this library may be from a different game build, but the string alone does not prove which installed package it came from. Do not label this as the verified 1.26.62.1 target until the user confirms the source/version or supplies the matching library.
+
+### Component names confirmed in the uploaded binary
+
+The binary's strings include EnTT type metadata markers for:
+
+- `StateVectorComponent`
+- `MoveInputComponent` and `RawMoveInputComponent`
+- `ActorEquipmentComponent`
+- `MobEffectsComponent`
+- `HitResultComponent`
+- `ItemActorFlagComponent`
+- `LocalPlayerComponent`
+
+The file also contains many system/template strings referencing these component types, including strict ticking-system declarations and EnTT storage instantiations. This confirms that these named component types exist in this particular binary.
+
+**What this does not prove:** the strings do not establish component byte sizes, member offsets, type hashes, registry ownership/lifetime, or callable native function addresses. The relevant gameplay C++ names are not exposed as ordinary demangled dynamic symbols in the stripped symbol table. No component layout should be hard-coded from strings alone.
 
 ## Important discovery: entity components are already accessible
 
@@ -27,7 +58,7 @@ This means future component research should reuse the existing registry wrapper 
 
 ### Component-layout caveat
 
-The Bedrock Native Modding Wiki explains that Bedrock entity components are stored in EnTT and that the declaration, size, and type hash must match the game binary. It also notes that the component model and EnTT configuration vary by Minecraft version. Its examples show `tryGetComponent<StateVectorComponent>()` and an `OnGroundFlagComponent` query for modern Bedrock, but the examples are not a verified Android 1.26.62.1 ABI.
+The Bedrock Native Modding Wiki explains that Bedrock entity components are stored in EnTT and that the declaration, size, and type hash must match the game binary. It also notes that the component model and EnTT configuration vary by Minecraft version. Its examples show `tryGetComponent<StateVectorComponent>()` and an `OnGroundFlagComponent` query for modern Bedrock, but the examples are not a verified Android ABI.
 
 Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 
@@ -55,7 +86,7 @@ References:
 - https://github.com/flarialmc/dll-oss/blob/40ad1870efd021138241192894cfbfacef1aefa5/src/SDK/Client/Actor/Components/StateVectorComponent.hpp
 - https://github.com/LatiteClient/Latite/blob/0c32cbe035b3f4432e51cddadd2ae5a289bc7f89/src/mc/common/entity/component/StateVectorComponent.h
 
-**Gate:** do not hard-code `+0x18` into Aether yet. These references are from other client codebases and do not prove the Android 1.26.62.1 layout. First confirm the target component's EnTT type metadata, size, member accesses, and lifetime. A read-only velocity accessor should be validated before considering any state modification. No AntiKnockback module was added.
+**Gate:** do not hard-code `+0x18` into Aether yet. The uploaded binary confirms the component's name, not its layout. The external references are from other client codebases and do not prove the uploaded Android build's layout. First confirm the target component's EnTT type metadata, size, member accesses, and lifetime. A read-only velocity accessor should be validated before considering any state modification. No AntiKnockback module was added.
 
 ## AutoTotem — item detection exists; safe swap path is missing
 
@@ -83,16 +114,21 @@ An external Bedrock Dedicated Server header describes an `ItemActor` subclass wi
 
 Reference: https://github.com/dreamguxiang/BETweaker/blob/20760c3788f4d3d71ddbc1ad10ba010a75ec501a/SDK/include/llapi/mc/ItemActor.hpp
 
-**Gate:** the current SDK exposes the actor category word at `Actor::mCategories = 0x220`, but no named item-actor category constant or client item-actor accessor is present in the reviewed headers. The Hitbox helper accepts an externally supplied category bit rather than defining an item classification map. Identify the client-side item-actor component/type, safe item-stack accessor, actor lifetime rules, and a renderer path compatible with the existing ESP/render infrastructure. Do not assume a server-side class layout is reusable in the Android client. No Item ESP module was added.
+The uploaded binary contains `ItemActorFlagComponent` metadata and item-actor packet/type strings. That is a useful lead, but it does not establish the client-side item stack accessor, component layout, actor category mapping, or safe renderer integration.
+
+**Gate:** identify the client-side item-actor component/type, safe item-stack accessor, actor lifetime rules, and a renderer path compatible with the existing ESP/render infrastructure. Do not assume a server-side class layout is reusable in the Android client. No Item ESP module was added.
 
 ## What this pass changed
 
-- Added this research document only.
+- Inspected the user-uploaded native library directly.
+- Added the binary identity, build ID, version-string discrepancy, and confirmed component-name evidence to this document.
 - No C++ module or placeholder was added.
-- No source API was guessed into production code.
+- No guessed component layout or native signature was added to production code.
 - No compilation or runtime testing was performed.
 - The existing draft PR remains unmerged and is not a tested release.
 
 ## Next target-binary evidence needed
 
-The decisive missing artifact is the exact `libminecraftpe.so` from the user's installed Minecraft Bedrock 1.26.62.1 build. With that binary, the candidate component metadata/layouts and native signatures can be compared against the actual target instead of borrowing offsets from Windows or older builds.
+The uploaded library does not yet qualify as the confirmed 1.26.62.1 target because it contains the embedded version string `1.26.66.01_RC0`. First verify whether the file was extracted from the installed stable app or from another/preview package. If the installed game truly reports 1.26.62.1, provide the library exported from that exact installed package.
+
+After the version is reconciled, the next technical task is to recover and validate component metadata/layouts and member accesses against the matching binary. The strings alone are not sufficient to approve offsets or state writes.
