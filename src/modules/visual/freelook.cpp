@@ -70,6 +70,10 @@ struct Session {
 Session session;
 Session lastCamera;
 
+bool finiteVec3(const sdk::Vec3& value) {
+    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
 bool hooksReady() {
     return updatePlayerHook && turnDeltaHook && perspectiveHook && getHeadRotation && setHeadRotation;
 }
@@ -96,20 +100,26 @@ sdk::LevelRendererPlayer* localRendererPlayer() {
 void captureCameraBase() {
     if (session.hasCameraBase) return;
     if (auto* rendererPlayer = localRendererPlayer()) {
-        session.cameraBase = rendererPlayer->cameraPosition();
-        session.hasCameraBase = true;
+        const auto position = rendererPlayer->cameraPosition();
+        if (finiteVec3(position)) {
+            session.cameraBase = position;
+            session.hasCameraBase = true;
+        }
     }
 }
 
 void applyCameraOffset() {
-    if (!session.hasCameraBase) return;
-    if (auto* rendererPlayer = localRendererPlayer()) {
-        rendererPlayer->cameraPosition() = {
-            session.cameraBase.x + session.cameraOffset.x,
-            session.cameraBase.y + session.cameraOffset.y,
-            session.cameraBase.z + session.cameraOffset.z
-        };
-    }
+    if (!session.hasCameraBase || !finiteVec3(session.cameraBase) ||
+        !finiteVec3(session.cameraOffset)) return;
+    auto* rendererPlayer = localRendererPlayer();
+    if (!rendererPlayer) return;
+
+    const sdk::Vec3 position{
+        session.cameraBase.x + session.cameraOffset.x,
+        session.cameraBase.y + session.cameraOffset.y,
+        session.cameraBase.z + session.cameraOffset.z
+    };
+    if (finiteVec3(position)) rendererPlayer->cameraPosition() = position;
 }
 
 void restoreProcessedMoveInput(sdk::Player* player) {
@@ -132,13 +142,18 @@ void updateFreecamMovement(sdk::Player* player) {
     float dt = 0.05f;
     if (session.lastMoveTime.time_since_epoch().count() != 0) {
         dt = std::chrono::duration<float>(now - session.lastMoveTime).count();
+        if (!std::isfinite(dt)) dt = 0.05f;
         dt = std::clamp(dt, 0.0f, 0.12f);
     }
     session.lastMoveTime = now;
 
     const auto& raw = input->mRawInputState;
-    float forward = std::clamp(raw.mAnalogMoveVector.y, -1.0f, 1.0f);
-    float side = -std::clamp(raw.mAnalogMoveVector.x, -1.0f, 1.0f);
+    const float analogForward = std::isfinite(raw.mAnalogMoveVector.y)
+        ? raw.mAnalogMoveVector.y : 0.0f;
+    const float analogSide = std::isfinite(raw.mAnalogMoveVector.x)
+        ? raw.mAnalogMoveVector.x : 0.0f;
+    float forward = std::clamp(analogForward, -1.0f, 1.0f);
+    float side = -std::clamp(analogSide, -1.0f, 1.0f);
     if (raw.test(MoveInputState::Flag::Up) || raw.test(MoveInputState::Flag::UpLeft) ||
         raw.test(MoveInputState::Flag::UpRight)) forward = 1.0f;
     if (raw.test(MoveInputState::Flag::Down) || raw.test(MoveInputState::Flag::DownLeft) ||
@@ -160,7 +175,9 @@ void updateFreecamMovement(sdk::Player* player) {
     }
 
     constexpr float radiansPerDegree = 0.01745329251994329577f;
-    const float yaw = session.cameraLook.y * radiansPerDegree;
+    const float yawDegrees = std::isfinite(session.cameraLook.y)
+        ? session.cameraLook.y : 0.0f;
+    const float yaw = yawDegrees * radiansPerDegree;
     const float speed = raw.test(MoveInputState::Flag::SprintDown) ? 14.0f : 7.0f;
     const float distance = speed * dt;
     const float forwardX = -std::sin(yaw);
@@ -168,9 +185,12 @@ void updateFreecamMovement(sdk::Player* player) {
     const float rightX = std::cos(yaw);
     const float rightZ = std::sin(yaw);
 
-    session.cameraOffset.x += (forwardX * forward + rightX * side) * distance;
-    session.cameraOffset.y += vertical * distance;
-    session.cameraOffset.z += (forwardZ * forward + rightZ * side) * distance;
+    const sdk::Vec3 nextOffset{
+        session.cameraOffset.x + (forwardX * forward + rightX * side) * distance,
+        session.cameraOffset.y + vertical * distance,
+        session.cameraOffset.z + (forwardZ * forward + rightZ * side) * distance
+    };
+    if (finiteVec3(nextOffset)) session.cameraOffset = nextOffset;
 
     if (!session.hasSavedMoveInput) {
         session.savedMoveInput = input->mInputState;
