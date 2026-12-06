@@ -132,3 +132,25 @@ The uploaded binary contains `ItemActorFlagComponent` metadata and item-actor pa
 The uploaded library does not yet qualify as the confirmed 1.26.62.1 target because it contains the embedded version string `1.26.66.01_RC0`. First verify whether the file was extracted from the installed stable app or from another/preview package. If the installed game truly reports 1.26.62.1, provide the library exported from that exact installed package.
 
 After the version is reconciled, the next technical task is to recover and validate component metadata/layouts and member accesses against the matching binary. The strings alone are not sufficient to approve offsets or state writes.
+
+
+## Follow-up audit — EnTT dependency and Freecam component access
+
+### EnTT dependency lock
+
+- `xmake.lua` declares `add_requires("entt")` and defines `ENTT_PACKED_PAGE=128` plus `ENTT_SPARSE_PAGE=2048`.
+- The branch's `xmake-requires.lock` currently resolves EnTT to package version `v3.16.0`. The lock records the Xmake package repository snapshot at commit `d3c2d28d747b3325e2b0df9f0ee6b92a379c72dd`. This makes the dependency resolution reproducible; it does not establish compatibility with Bedrock's modified EnTT build.
+- The Bedrock Native Modding EnTT guide currently lists commit `fe8d7d78c4823e8a66a050bf86f5c6318cf76ce7` for Bedrock 1.21.90+ (no matching release tag in its table). It also explains that the entity traits, component-storage traits, and storage type configuration must match the game's EnTT configuration.
+- The reviewed `include/bedrocktools/sdk/input/MoveInput.hpp` defines `entt_traits<EntityId>` and its sparse page size, but that header does not itself define component-storage or storage-type specializations. A branch-wide search for such specializations and a direct comparison against the exact target binary are still required before changing the dependency.
+- **Decision:** do not replace EnTT v3.16.0 or add guessed trait specializations yet. The uploaded library's embedded `1.26.66.01_RC0` string still does not match the previously reported installed `1.26.62.1`; the exact target binary must be reconciled before approving any ABI-specific EnTT configuration.
+
+Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
+
+### Freecam EnTT-access cleanup
+
+- Commit `261ce9980c246bc4e4a38bb375804ae84395d951` changes `src/modules/visual/freelook.cpp`.
+- Removed the module-local raw EnTT bucket/node traversal, including the hard-coded component hash `0x018b1887` and internal node/page arithmetic.
+- Freecam now uses the existing `sdk::moveInputComponent(player)` accessor and the named `mCameraOrientation` and `mFlagValues.value` members when saving/restoring its camera-input state.
+- Post-write source check confirmed that the raw hash, bucket/node traversal, and local `InputComponent` scanner are absent; the SDK accessor and named fields are present.
+- This removes a duplicate implementation of component lookup. It does **not** prove that the project's EnTT version/configuration or the SDK component ABI matches the target Minecraft binary.
+- No compilation or runtime test was performed, in keeping with the batch workflow.
