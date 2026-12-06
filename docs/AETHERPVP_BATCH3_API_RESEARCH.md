@@ -193,9 +193,10 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 
 ### Fast XP follow-up — item-use event payload
 
-- The GameModeUseItem and SurvivalModeUseItem detours already receive an opaque second argument, but the previous GameModeActionEvent discarded it. That made it impossible for an event subscriber to distinguish an XP bottle from other item use without separately reading the selected slot.
+- The GameModeUseItem and SurvivalModeUseItem detours receive an opaque second argument. The previous GameModeActionEvent discarded it, so subscribers could not inspect the item-use argument.
 - Added itemArgument to GameModeActionEvent as an opaque pointer and forwarded it for UseItem, successful UseItemAsAttack, and UseItemOn notifications.
+- InventoryAccess already contains a description-ID lookup path for inventory stacks, but its offsets and assumptions are version-specific. Do not pass itemArgument into that helper until the native argument type and the matching Minecraft build have been verified.
 - The pointer is documented as valid only during synchronous event dispatch. Subscribers must not retain it or dereference it until the native argument's exact type/layout and lifetime are confirmed for the target build.
 - This is an observation/API-enablement change only. It does not accelerate XP-bottle use, alter cooldowns, increase pickup radius, award XP, or bypass server authority.
-- Still required before a real Fast XP module: verify the native argument type, identify XP bottle item safely, locate an XP-orb actor/pickup event, and distinguish predicted local changes from server-confirmed experience.
+- Still required before a real Fast XP module: verify the native argument type and exact target build, identify XP bottles safely, locate an XP-orb actor/pickup event, and distinguish predicted local changes from server-confirmed experience.
 - Source-only update; compilation and runtime validation intentionally deferred until the batch is declared ready.
