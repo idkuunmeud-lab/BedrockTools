@@ -154,3 +154,12 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - Post-write source check confirmed that the raw hash, bucket/node traversal, and local `InputComponent` scanner are absent; the SDK accessor and named fields are present.
 - This removes a duplicate implementation of component lookup. It does **not** prove that the project's EnTT version/configuration or the SDK component ABI matches the target Minecraft binary.
 - No compilation or runtime test was performed, in keeping with the batch workflow.
+
+
+### Freecam session-transition hardening
+
+- Commit `f787e1216276d407981b31abef8c3f012955dfce` hardens cleanup when the local player or world context changes.
+- `synchronizePlayer()` no longer attempts to restore processed input by dereferencing the cached previous-player pointer after detecting a transition. The old actor may already have been destroyed.
+- `discardSession()` now restores saved movement flags only when the supplied player pointer is the same as the session player and `samePlayer()` confirms the recorded level and dimension still match. If the context changed, it discards the cached session rather than writing stale state into a potentially recycled actor.
+- This is a defensive source-level change. It intentionally prioritizes avoiding stale-pointer access over restoring state to an actor that is no longer the current player.
+- No compilation or runtime test was performed.
