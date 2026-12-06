@@ -29,7 +29,7 @@ constexpr std::array<AetherFeature,41> kFeatures{{
 {"arrow_counter","Arrow Counter","Count arrows in inventory and offhand.","bedrocktools.Arrow Counter","pvp_hud"},
 {"reach_counter","Reach Counter","Display measured attack reach after a hit.","bedrocktools.Reach Counter","pvp_hud"},
 {"hit_timing","Hit Timing","Estimate the next attack window from your local swing timing; server confirmation is not available.","bedrocktools.Hit Timing","pvp_hud"},
-{"client_hit_feedback","Client Hit Feedback","Show immediate local hit prediction feedback; server confirmation is not available.","bedrocktools.Client Hit Feedback","combat"},
+{"client_hit_feedback","Client Hit Registration","Show immediate local hit prediction feedback; server confirmation is not available.","bedrocktools.Client Hit Registration","combat"},
 {"combo_display","Combo Display","Track consecutive successful hits.","bedrocktools.Combo Display","pvp_hud"},
 {"break_indicator","Break Indicator","Show block-breaking progress.","bedrocktools.Break Indicator","pvp_hud"},
 {"tablist","Tablist","Display the loaded player list.","bedrocktools.Tablist","pvp_hud"},
