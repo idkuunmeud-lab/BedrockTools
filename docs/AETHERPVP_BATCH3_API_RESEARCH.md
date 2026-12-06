@@ -144,3 +144,12 @@ Branch: `aetherpvp/planned-hacks-batch-3`
 - The source follows the AutoJump/AutoSneak subscription lifecycle pattern and unsubscribes on destruction.
 - Static source checks only: registration, feature mapping, and input flag references were inspected. No compilation, target-binary ABI validation, or in-game test has been performed.
 - AutoWalk is an input hold, not pathfinding: it does not steer around obstacles, choose a route, or guarantee forward movement in every movement state.
+
+
+## Batch 2 lifecycle hardening found during Batch 3 audit
+
+A static review of the existing combat modules found that TriggerBot and AutoClicker cached a `GameMode*`-like pointer after observing game-mode action events, but their disable handlers did not clear that pointer. Re-enabling either module could therefore leave it holding a pointer from the previous enable/world lifecycle until a fresh action event arrived.
+
+- Both `onDisable()` handlers now clear the cached game-mode pointer and cached player/level/dimension identity in addition to resetting attack timing/state.
+- This makes the modules fail closed after disable until a fresh game-mode action event supplies a pointer.
+- Static source review only; the native GameMode ABI and pointer lifetime remain unverified against the installed game build. No compile or runtime test was performed.
