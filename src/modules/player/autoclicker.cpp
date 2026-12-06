@@ -70,6 +70,10 @@ void AutoClickerModule::onInit() {
 void AutoClickerModule::onDisable() {
     m_lastAttack = {};
     m_attacking = false;
+    m_gameMode = nullptr;
+    m_lastPlayer = nullptr;
+    m_lastLevel = nullptr;
+    m_lastDimension = nullptr;
 }
 
 void AutoClickerModule::update(bedrocktools::sdk::Player* player) {
