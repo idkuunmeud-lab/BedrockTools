@@ -28,6 +28,7 @@
 #include "player/autosprint.hpp"
 #include "player/autojump.hpp"
 #include "player/autosneak.hpp"
+#include "player/autowalk.hpp"
 #include "player/aimassist.hpp"
 #include "player/aimbot.hpp"
 #include "player/projectileaim.hpp"
@@ -143,6 +144,7 @@ void registerAllModules() {
     registry.emplace<AutoSprintModule>();
     registry.emplace<AutoJumpModule>();
     registry.emplace<AutoSneakModule>();
+    registry.emplace<AutoWalkModule>();
     registry.emplace<AimAssistModule>();
     registry.emplace<AimbotModule>();
     registry.emplace<BowAimbotModule>();
