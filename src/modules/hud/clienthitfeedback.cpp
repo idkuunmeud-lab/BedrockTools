@@ -9,7 +9,7 @@
 #include <pl/ModMenu.hpp>
 
 ClientHitFeedbackModule::ClientHitFeedbackModule()
-    : Module("Client Hit Feedback",
+    : Module("Client Hit Registration",
              "Shows immediate local hit prediction when an attack targets an actor. This is visual feedback only; the server still decides whether damage is accepted.") {
 }
 
