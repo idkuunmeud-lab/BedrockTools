@@ -174,7 +174,7 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - No compilation or runtime test was performed.
 
 
-## Client Hit Feedback — source-only implementation
+## Client Hit Registration — source-only implementation
 
 - Added `ClientHitFeedbackModule` to show a short-lived `PREDICTED HIT` overlay when the existing `AttackEvent` contains a non-null target.
 - The module subscribes to the existing event bus, stores only a timestamp (not an actor pointer), and draws a local HUD label for a configurable duration.
