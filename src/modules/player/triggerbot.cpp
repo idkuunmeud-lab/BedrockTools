@@ -52,7 +52,10 @@ void TriggerBotModule::onInit() {
         m_actionSubscription = bedrocktools::events::bus().subscribe<
             bedrocktools::events::GameModeActionEvent>(
             [this](auto& event) {
-                if (event.gameMode) m_gameMode = event.gameMode;
+                if (enabled && event.gameMode &&
+                    reinterpret_cast<std::uintptr_t>(event.gameMode) >= 0x10000) {
+                    m_gameMode = event.gameMode;
+                }
             });
     }
     if (!m_tickSubscription) {
