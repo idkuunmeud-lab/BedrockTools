@@ -182,7 +182,7 @@ bool gameModeUseItemDetour(void* gameMode, void* item, std::uint32_t interaction
 bool survivalModeUseItemDetour(void* gameMode, void* item, std::uint32_t interactionMode) {
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const bool result = survivalModeUseItemOriginal ? survivalModeUseItemOriginal(gameMode, item, interactionMode) : false;
-    scope.publish(GameModeAction::UseItem, true, result);
+    scope.publish(GameModeAction::UseItem, true, result, item);
     return result;
 }
 
@@ -196,7 +196,7 @@ bool gameModeUseItemAsAttackDetour(void* gameMode, void* item, const void* direc
 bool survivalModeUseItemAsAttackDetour(void* gameMode, void* item, const void* direction, std::uint32_t interactionMode) {
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const bool result = survivalModeUseItemAsAttackOriginal ? survivalModeUseItemAsAttackOriginal(gameMode, item, direction, interactionMode) : false;
-    if (result) scope.publish(GameModeAction::UseItemAsAttack);
+    if (result) scope.publish(GameModeAction::UseItemAsAttack, false, false, item);
     return result;
 }
 
@@ -210,7 +210,7 @@ InteractionResultValue gameModeUseItemOnDetour(void* gameMode, void* item, const
 InteractionResultValue survivalModeUseItemOnDetour(void* gameMode, void* item, const void* position, std::uint8_t face, const void* hit, std::uint32_t interactionMode, const void* block, bool firstEvent) {
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const auto result = survivalModeUseItemOnOriginal ? survivalModeUseItemOnOriginal(gameMode, item, position, face, hit, interactionMode, block, firstEvent) : InteractionResultValue{};
-    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn);
+    if (firstEvent && (interactionSucceeded(result) || (interactionSwings(result) && itemStackHasItem(item)))) scope.publish(GameModeAction::UseItemOn, false, false, item);
     return result;
 }
 
