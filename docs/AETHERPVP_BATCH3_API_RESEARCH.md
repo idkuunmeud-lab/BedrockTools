@@ -172,3 +172,20 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - Camera base/offset values and the next calculated offset are checked before updating state. The renderer camera position is written only when the resulting position is finite.
 - This reduces the chance that a corrupted or uninitialized float propagates into the renderer transform. It does not validate the native renderer or EnTT ABI.
 - No compilation or runtime test was performed.
+
+
+## Client Hit Feedback — source-only implementation
+
+- Added `ClientHitFeedbackModule` to show a short-lived `PREDICTED HIT` overlay when the existing `AttackEvent` contains a non-null target.
+- The module subscribes to the existing event bus, stores only a timestamp (not an actor pointer), and draws a local HUD label for a configurable duration.
+- Registered it in `ModuleRegistry` and exposed it through the AetherPvP feature hub.
+- This is explicitly client-side prediction/feedback. `AttackEvent` is published before the original GameMode attack call, and neither that event nor this overlay proves that the server accepted damage.
+- No new game hooks, offsets, packet writes, or component layouts were introduced.
+- Static source review only; no compile or runtime test was performed.
+
+## Fast XP — implementation gate
+
+- The current SDK/event inventory does not expose a verified XP-orb actor accessor, local-player experience accessor, or server-confirmed XP pickup event.
+- Vanilla Bedrock handles XP-orb collection through game-side entity/player interaction; a client-only overlay cannot award server XP or force a server pickup.
+- Do not add a fake XP multiplier, guessed experience offset, or packet-spoofing implementation.
+- A legitimate client-side feature can be added after the user clarifies whether “Fast XP” means faster local pickup feedback, XP-orb tracking/visualization, or a single-player-only XP display.
