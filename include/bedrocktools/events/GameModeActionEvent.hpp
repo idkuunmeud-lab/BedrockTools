@@ -24,14 +24,16 @@ enum class GameModeAction : std::uint8_t {
 struct GameModeActionEvent {
     static constexpr EventType type = EventType::GameModeAction;
 
-    GameModeActionEvent(GameModeType modeType, GameModeAction actionType, void* mode, bool hasResult = false, bool result = false)
-        : modeKind(modeType), action(actionType), gameMode(mode), hasNativeResult(hasResult), nativeResult(result) {}
+    GameModeActionEvent(GameModeType modeType, GameModeAction actionType, void* mode, bool hasResult = false, bool result = false, void* itemArgument = nullptr)
+        : modeKind(modeType), action(actionType), gameMode(mode), hasNativeResult(hasResult), nativeResult(result), itemArgument(itemArgument) {}
 
     GameModeType modeKind;
     GameModeAction action;
     void* gameMode;
     bool hasNativeResult;
     bool nativeResult;
+    // Opaque native item argument for item-use actions. Valid only during synchronous event dispatch.
+    void* itemArgument;
 };
 
 }
