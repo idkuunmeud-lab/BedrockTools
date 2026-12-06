@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <utility>
 #include <pl/ModMenu.hpp>
 
 ClientHitFeedbackModule::ClientHitFeedbackModule()
