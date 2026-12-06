@@ -189,3 +189,13 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - Vanilla Bedrock handles XP-orb collection through game-side entity/player interaction; a client-only overlay cannot award server XP or force a server pickup.
 - Do not add a fake XP multiplier, guessed experience offset, or packet-spoofing implementation.
 - A legitimate client-side feature can be added after the user clarifies whether “Fast XP” means faster local pickup feedback, XP-orb tracking/visualization, or a single-player-only XP display.
+
+
+### Fast XP follow-up — item-use event payload
+
+- The GameModeUseItem and SurvivalModeUseItem detours already receive an opaque second argument, but the previous GameModeActionEvent discarded it. That made it impossible for an event subscriber to distinguish an XP bottle from other item use without separately reading the selected slot.
+- Added itemArgument to GameModeActionEvent as an opaque pointer and forwarded it for UseItem, successful UseItemAsAttack, and UseItemOn notifications.
+- The pointer is documented as valid only during synchronous event dispatch. Subscribers must not retain it or dereference it until the native argument's exact type/layout and lifetime are confirmed for the target build.
+- This is an observation/API-enablement change only. It does not accelerate XP-bottle use, alter cooldowns, increase pickup radius, award XP, or bypass server authority.
+- Still required before a real Fast XP module: verify the native argument type, identify XP bottle item safely, locate an XP-orb actor/pickup event, and distinguish predicted local changes from server-confirmed experience.
+- Source-only update; compilation and runtime validation intentionally deferred until the batch is declared ready.
