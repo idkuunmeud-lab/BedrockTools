@@ -208,3 +208,13 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - A Bedrock 26.62 item reference identifies the inventory item as `minecraft:experience_bottle`, distinct from the projectile runtime identifier: https://progameinfo.com/wiki/minecraft/bottle-o-enchanting
 - Keep the inventory item identifier, projectile runtime identifier, and XP-orb runtime identifier separate. None of these strings proves a C++ class layout, vtable index, actor-type enum value, or stable memory offset in the installed Android build.
 - This narrows the semantic names for future inspection but does not yet establish a safe implementation for faster XP collection or bottle use.
+
+## Follow-up audit — combat module GameMode cache cleanup
+
+- Static review found that TriggerBot and AutoClicker both subscribed to GameModeActionEvent and cached event.gameMode even while their modules were disabled.
+- Their disable handlers also left the cached GameMode, player, level, and dimension pointers populated. This could leave stale context available after a world/session transition or later re-enable.
+- Both modules now update the cached GameMode only while enabled and only for non-null pointers at or above the project's existing low-address guard threshold.
+- Both disable handlers now clear the cached GameMode and player/world context along with their attack timers/state.
+- KillAura already gated its GameMode event callback on enabled and cleared its GameMode pointer on disable; this follow-up makes TriggerBot and AutoClicker consistent with that pattern.
+- Source changes were pushed to the current draft branch and re-fetched to verify the exact updated contents.
+- No compilation or runtime test was performed. The draft PR currently has no check runs on the new commits, so there is no CI result for these changes.
