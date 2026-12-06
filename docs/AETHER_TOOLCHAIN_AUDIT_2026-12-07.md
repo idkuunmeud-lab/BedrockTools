@@ -73,3 +73,19 @@ The current BedrockTools README states GPL-3.0 while the repository's LICENSE fi
 - No placeholder signatures were promoted.
 - No XP module was added.
 - No compilation or device testing was performed, in accordance with the project's batch rule.
+
+
+## Aether's current event surface: XP feasibility check
+
+A second pass over the current work branch confirms:
+
+- `GameModeActionEvent` reports `UseItem`, `UseItemOn`, `Interact`, and attack/build/destroy actions. It does not report which item was used, expose an item-use cooldown, or report an XP orb pickup.
+- The current `GameHooks.cpp` detours wrap the game-mode functions and publish the action event after calling the original function. That is useful telemetry, but it is not a verified XP bottle cooldown control.
+- The current event headers include attack and game-mode action events; no XP-orb-specific event or item-actor pickup event was found in the inspected source tree.
+- `Actor::entityContext()` and the existing EnTT registry wrapper provide a possible future route for investigating entity component presence, but there is no verified XP-orb component declaration or actor-type predicate in this branch.
+
+**Decision:** do not implement a Fast XP toggle yet. A legitimate first milestone would be read-only detection/telemetry: determine how the target build represents XP-orb actors, confirm their component/type metadata and lifetime, then observe a real pickup event without writing packets or claiming the XP amount changed. Bottle-use acceleration is a separate question and requires a verified local input/cooldown path. The WClient fake-level packet is not an acceptable substitute.
+
+## Client Hit Registration review note
+
+The current module subscribes to `AttackEvent` and renders the label `PREDICTED HIT` when the event has a non-null target. This is appropriately named as prediction rather than server confirmation. The module does not hold the target pointer after the callback. It still requires compilation and runtime lifecycle testing before it can be considered validated.
