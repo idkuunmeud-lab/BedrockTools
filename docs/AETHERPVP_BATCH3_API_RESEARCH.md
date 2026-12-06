@@ -200,3 +200,11 @@ Reference: https://bedrock-native-modding.github.io/wiki/entities/entt.html
 - This is an observation/API-enablement change only. It does not accelerate XP-bottle use, alter cooldowns, increase pickup radius, award XP, or bypass server authority.
 - Still required before a real Fast XP module: verify the native argument type and exact target build, identify XP bottles safely, locate an XP-orb actor/pickup event, and distinguish predicted local changes from server-confirmed experience.
 - Source-only update; compilation and runtime validation intentionally deferred until the batch is declared ready.
+
+
+### Fast XP identifier research
+
+- The Bedrock non-mob runtime-identifier reference lists `minecraft:xp_bottle` as the thrown projectile and `minecraft:xp_orb` as a distinct entity. It describes XP-orb absorption as automatic on player contact. This reference is explicitly last updated for Bedrock 1.19.10, so it is a naming lead only—not a current native ABI or layout source: https://github.com/MCNeteaseDevs/modsdk_mcp_server/blob/main/bedrock-wiki-wiki/docs/entities/non-mob-runtime-identifiers.md
+- A Bedrock 26.62 item reference identifies the inventory item as `minecraft:experience_bottle`, distinct from the projectile runtime identifier: https://progameinfo.com/wiki/minecraft/bottle-o-enchanting
+- Keep the inventory item identifier, projectile runtime identifier, and XP-orb runtime identifier separate. None of these strings proves a C++ class layout, vtable index, actor-type enum value, or stable memory offset in the installed Android build.
+- This narrows the semantic names for future inspection but does not yet establish a safe implementation for faster XP collection or bottle use.
