@@ -24,6 +24,7 @@ private:
     bedrocktools::events::Subscription m_attackSubscription = 0;
     int Combo = 0;
     int m_lastHurtTime = 0;
+    void* m_localPlayer = nullptr;
     std::chrono::high_resolution_clock::time_point m_lastHitTime;
 
     float hudPosX = -1.0f;
