@@ -26,7 +26,7 @@ ComboDisplay::~ComboDisplay() {
 }
 
 void ComboDisplay::onAttack() {
-    const auto now = std::chrono::high_resolution_clock::now();
+    const auto now = std::chrono::steady_clock::now();
     if (Combo <= 0 || m_lastHitTime.time_since_epoch().count() == 0 ||
         now - m_lastHitTime > std::chrono::milliseconds(480)) {
         Combo = 1;
@@ -69,7 +69,7 @@ void ComboDisplay::onDisable() {
 void ComboDisplay::onFrame() {
     if (!enabled) return;
     
-    auto now = std::chrono::high_resolution_clock::now();
+    auto now = std::chrono::steady_clock::now();
     std::chrono::duration<double> duration = now - m_lastHitTime;
     
     if (duration.count() >= 15.0) {
