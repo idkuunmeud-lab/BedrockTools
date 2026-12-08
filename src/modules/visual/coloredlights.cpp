@@ -29,11 +29,16 @@ ColoredLightsModule::ColoredLightsModule()
 }
 
 ColoredLightsModule::~ColoredLightsModule() {
+    if (mClientUpdateSubscription) {
+        bedrocktools::events::bus().unsubscribe(mClientUpdateSubscription);
+        mClientUpdateSubscription = 0;
+    }
     if (mInstalled) bedrocktools::feature::coloredlights::shutdown();
 }
 
 void ColoredLightsModule::onInit() {
-    bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>(
+    if (!mClientUpdateSubscription) mClientUpdateSubscription =
+        bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>(
         [this](auto& event) {
             if (enabled) {
                 bedrocktools::feature::coloredlights::onClientInstanceUpdate(event.clientInstance);
