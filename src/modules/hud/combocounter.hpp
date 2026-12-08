@@ -25,7 +25,7 @@ private:
     int Combo = 0;
     int m_lastHurtTime = 0;
     void* m_localPlayer = nullptr;
-    std::chrono::high_resolution_clock::time_point m_lastHitTime;
+    std::chrono::steady_clock::time_point m_lastHitTime;
 
     float hudPosX = -1.0f;
     float hudPosY = -1.0f;
