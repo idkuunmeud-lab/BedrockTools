@@ -7,24 +7,6 @@
 #include <iomanip>
 #include <sstream>
 
-static ComboDisplay* g_comboDisplay = nullptr;
-
-
-static void* g_localPlayerNativeCombo = nullptr;
-
-static void onTickHookCombo(void* _this) {
-    if (g_comboDisplay && g_comboDisplay->enabled) {
-        g_localPlayerNativeCombo = _this;
-    }
-}
-
-static bool onAttackHookCombo(void* mode, void* actor, void* a3, void* a4) {
-    if (g_comboDisplay && g_comboDisplay->enabled) {
-        g_comboDisplay->onAttack();
-    }
-    return true; 
-}
-
 static float calcTextWidthCombo(const std::string& text, float size) {
     float width = 0;
     for (char c : text) {
@@ -36,14 +18,11 @@ static float calcTextWidthCombo(const std::string& text, float size) {
 }
 
 ComboDisplay::ComboDisplay()
-    : Module("Combo Display", "Keeps track of consecutive hits.") {
-    g_comboDisplay = this;
-}
+    : Module("Combo Display", "Keeps track of consecutive hits.") {}
 
 ComboDisplay::~ComboDisplay() {
     if (m_tickSubscription) bedrocktools::events::bus().unsubscribe(m_tickSubscription);
     if (m_attackSubscription) bedrocktools::events::bus().unsubscribe(m_attackSubscription);
-    if (g_comboDisplay == this) g_comboDisplay = nullptr;
 }
 
 void ComboDisplay::onAttack() {
@@ -66,7 +45,9 @@ void ComboDisplay::onInit() {
     if (m_tickSubscription || m_attackSubscription) return;
     m_tickSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
         [this](auto& event) {
-            if (enabled) onTickHookCombo(event.player);
+            if (!enabled) return;
+            if (m_localPlayer != event.player) m_lastHurtTime = 0;
+            m_localPlayer = event.player;
         });
     m_attackSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::AttackEvent>(
         [this](auto& event) {
@@ -81,7 +62,7 @@ void ComboDisplay::onDisable() {
     Combo = 0;
     m_lastHitTime = {};
     m_lastHurtTime = 0;
-    g_localPlayerNativeCombo = nullptr;
+    m_localPlayer = nullptr;
     submitDrawCommands(moduleId, {});
 }
 
@@ -95,14 +76,13 @@ void ComboDisplay::onFrame() {
         Combo = 0;
     }
     
-    if (g_localPlayerNativeCombo) {
-        int currentHurtTime = static_cast<bedrocktools::sdk::Player*>(g_localPlayerNativeCombo)->hurtTime();
-        static int lastHurtTime = 0;
-        
-        if (currentHurtTime > 0 && lastHurtTime == 0) {
-            onHurt();
-        }
-        lastHurtTime = currentHurtTime;
+    if (m_localPlayer) {
+        const int currentHurtTime =
+            static_cast<bedrocktools::sdk::Player*>(m_localPlayer)->hurtTime();
+        if (currentHurtTime > 0 && m_lastHurtTime == 0) onHurt();
+        m_lastHurtTime = currentHurtTime;
+    } else {
+        m_lastHurtTime = 0;
     }
     
     if (!allowNegatives && Combo < 0) {
