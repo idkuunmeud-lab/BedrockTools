@@ -2,6 +2,7 @@
 
 #include "../Module.hpp"
 #include <atomic>
+#include <cstdint>
 #include <memory>
 
 class MotionBlurModule : public Module {
@@ -22,6 +23,7 @@ public:
 private:
     struct State;
     std::unique_ptr<State> m_state;
+    std::uint64_t m_clientUpdateSubscription = 0;
     std::atomic_bool m_active{false};
     std::atomic<float> m_intensity{0.90f};
     std::atomic<float> m_opacity{0.40f};

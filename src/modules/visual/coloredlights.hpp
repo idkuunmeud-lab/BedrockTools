@@ -2,6 +2,7 @@
 
 #include "../Module.hpp"
 #include "coloredlights/ColoredLightsFeature.hpp"
+#include <cstdint>
 
 class ColoredLightsModule : public Module {
 public:
@@ -20,4 +21,5 @@ private:
 
     bedrocktools::feature::coloredlights::Settings mSettings{};
     bool mInstalled = false;
+    std::uint64_t mClientUpdateSubscription = 0;
 };

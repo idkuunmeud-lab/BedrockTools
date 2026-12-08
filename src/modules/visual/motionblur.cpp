@@ -482,6 +482,10 @@ MotionBlurModule::MotionBlurModule()
 }
 
 MotionBlurModule::~MotionBlurModule() {
+    if (m_clientUpdateSubscription) {
+        bedrocktools::events::bus().unsubscribe(m_clientUpdateSubscription);
+        m_clientUpdateSubscription = 0;
+    }
     onDisable();
     for (auto handle : hooks) bedrocktools::hooks::remove(handle);
     hooks.clear();
@@ -500,7 +504,8 @@ void MotionBlurModule::onInit() {
         hookAddress(bedrocktools::hooks::symbol(library, "glClearBufferfi"), reinterpret_cast<void*>(clearBufferFiHook), reinterpret_cast<void**>(&clearBufferFiOriginal));
         bedrocktools::hooks::closeLibrary(library);
     }
-    bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>([this](auto& event) {
+    if (!m_clientUpdateSubscription) m_clientUpdateSubscription =
+        bedrocktools::events::bus().subscribe<bedrocktools::events::ClientInstanceUpdateEvent>([this](auto& event) {
         void* client = event.clientInstance;
         void* player = nullptr;
         if (client) {
