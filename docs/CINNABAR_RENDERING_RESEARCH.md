@@ -137,3 +137,21 @@ The current `GlState` guard snapshots/restores the framebuffer bindings, current
 - `glGetError()` call sites found at source lines 324, 435, 468, 653, 685, 689 and 713 at the time of review.
 - No production Motion Blur code changed in this pass. A safe fix requires a deliberate error-reporting design rather than blindly deleting checks or clearing the host's error queue.
 - No Android build or in-game GL instrumentation test was run.
+
+
+## 10. Event-listener lifetime audit — production cleanup applied
+
+A follow-up scan found that both `MotionBlurModule::onInit()` and `ColoredLightsModule::onInit()` registered `ClientInstanceUpdateEvent` callbacks capturing `this`, but discarded the returned EventBus subscription ID. Their destructors therefore had no way to unregister those callbacks. If either module object were destroyed while the EventBus remained active, a later event could invoke a callback holding a dangling module pointer.
+
+Applied source-level cleanup on this branch:
+- `src/modules/visual/motionblur.hpp/.cpp`: store the subscription ID, avoid duplicate registration, unsubscribe and clear the ID in the destructor before tearing down the remaining module hooks.
+- `src/modules/visual/coloredlights.hpp/.cpp`: same subscription ownership and destructor cleanup.
+
+This follows the existing EventBus API: `subscribe()` returns a `Subscription`, and `unsubscribe(id)` removes that listener from future listener snapshots.
+
+**Concurrency caveat:** EventBus publication copies callbacks into a snapshot before invoking them. Unsubscribing removes the registered listener but does not cancel a callback that was already copied by a concurrent publisher. These module destructors are expected to run outside concurrent event dispatch; fully synchronized destruction would require a separate in-flight callback/lifetime mechanism.
+
+Verification:
+- All four edited source/header files were fetched again from the draft branch and matched the submitted content.
+- No compilation or Android runtime test was performed, per the batch workflow.
+- This cleanup does not establish correctness of the target Bedrock ABI or graphics context lifecycle.
