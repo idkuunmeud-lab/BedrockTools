@@ -47,3 +47,29 @@ The current registry already contains a broad set of native modules. The Gold Ae
 ## Current status
 
 This document records source-level compatibility findings. It is not a claim that every listed module has been tested in Minecraft. The next validation stage is an Android build of the current changes, followed by in-game checks on the user's exact Bedrock version and device.
+
+## New module batch — 2026-12-13
+
+### Smart AutoMine
+
+A first source implementation is present on the `aethergold-auto-modules` branch:
+
+- Adds a cancellable `BlockBreakAttemptEvent` published before the native start-destroy-block call.
+- Checks the targeted block against a conservative list of known unbreakable survival blocks.
+- Checks the six face-adjacent blocks for lava and cancels the mining attempt when found.
+- Registers the module and exposes it in the Gold Aether PvP hub.
+- Shows a short on-screen reason when an attempt is blocked.
+
+This is source-level work only. It has not been compiled or tested in-game. The block lookup signature and object layout must be verified against the exact installed Minecraft binary before treating it as runtime-safe. The lava check only covers the six directly adjacent blocks; it is not a general hazard/path predictor.
+
+### AutoTotem — not implemented yet
+
+The current `InventoryAccess` implementation can count item stacks and read the offhand slot, but the inspected API does not provide a verified, safe operation for moving a stack from the main inventory into the offhand. The available container-slot selection hook is not an offhand inventory transaction. Do not use raw byte-copying of ItemStack objects as a substitute; their internal ownership/layout has not been established.
+
+### Fast XP — not implemented yet
+
+The current game-mode use-item event reports whether an item-use action succeeded, but does not expose a verified XP-projectile creation/ownership API. The supplied Script API reference behavior creates extra XP-bottle projectiles, which is duplication rather than a simple throw-cooldown optimization. No native implementation should be added until the intended offline/private-world behavior and the exact native projectile API are established.
+
+### Build and validation status
+
+No Android compile or `.levipack` packaging has been run for this batch. Do not treat the branch as a tested release. The next safe step is source review and exact-version dependency validation, then a single build when the planned batch is ready.
