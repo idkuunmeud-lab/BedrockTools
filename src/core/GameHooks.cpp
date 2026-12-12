@@ -3,6 +3,8 @@
 
 #include "core/memory/Hooks.hpp"
 #include <bedrocktools/events/EventBus.hpp>
+#include <bedrocktools/events/BlockBreakAttemptEvent.hpp>
+#include <bedrocktools/sdk/Types.hpp>
 #include <bedrocktools/memory/Signatures.hpp>
 #include <bedrocktools/sdk/offsets/UI.hpp>
 #include <EGL/egl.h>
@@ -10,6 +12,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <mutex>
 #include <string>
 
@@ -139,7 +142,17 @@ void tickDetour(void* actor) {
     bus().publish(event);
 }
 
+bool blockBreakAttemptCancelled(GameModeType modeKind, void* gameMode, const void* position, std::uint8_t face) {
+    if (!position) return false;
+    bedrocktools::sdk::BlockPos blockPosition{};
+    std::memcpy(&blockPosition, position, sizeof(blockPosition));
+    BlockBreakAttemptEvent event{modeKind, gameMode, blockPosition, face};
+    bus().publish(event);
+    return event.cancelled();
+}
+
 bool gameModeStartDestroyBlockDetour(void* gameMode, const void* position, std::uint8_t face, bool* destroyed) {
+    if (blockBreakAttemptCancelled(GameModeType::GameMode, gameMode, position, face)) return false;
     GameModeActionScope scope{GameModeType::GameMode, gameMode};
     const bool result = gameModeStartDestroyBlockOriginal ? gameModeStartDestroyBlockOriginal(gameMode, position, face, destroyed) : false;
     scope.publish(GameModeAction::StartDestroyBlock);
@@ -147,6 +160,7 @@ bool gameModeStartDestroyBlockDetour(void* gameMode, const void* position, std::
 }
 
 bool survivalModeStartDestroyBlockDetour(void* gameMode, const void* position, std::uint8_t face, bool* destroyed) {
+    if (blockBreakAttemptCancelled(GameModeType::SurvivalMode, gameMode, position, face)) return false;
     GameModeActionScope scope{GameModeType::SurvivalMode, gameMode};
     const bool result = survivalModeStartDestroyBlockOriginal ? survivalModeStartDestroyBlockOriginal(gameMode, position, face, destroyed) : false;
     scope.publish(GameModeAction::StartDestroyBlock);
