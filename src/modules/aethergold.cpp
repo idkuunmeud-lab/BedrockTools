@@ -6,7 +6,7 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,31> kFeatures{{
+constexpr std::array<AetherFeature,32> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
@@ -36,6 +36,7 @@ constexpr std::array<AetherFeature,31> kFeatures{{
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
 {"swing_modifier","Swing Modifier","Customize the visual first-person swing animation.","bedrocktools.Swing Modifier","visual"},
 {"chunk_border","Chunk Border","Draw chunk boundaries for world orientation.","bedrocktools.Chunk Border","visual"},
+{"smart_automine","Smart AutoMine","Stop survival mining on known unbreakable blocks or targets touching lava.","bedrocktools.Smart AutoMine","mining"},
 {"low_graphics","Low Graphics Profile","Temporarily disable selected visual effects to reduce rendering load.","bedrocktools.Low Graphics Profile","performance"},
 {"projectile_trajectory","Projectile Trajectory Preview","Draw estimated flight paths for ender pearls, snowballs, eggs, tridents and full-charge bows/crossbows; mark sampled solid-block impacts. Entity collisions and exact projectile charge are not modeled.","bedrocktools.Projectile Trajectory Preview","pvp_hud"}
 }};
@@ -52,7 +53,8 @@ schema.defaultCategory("pvp_hud")
 .category("utility","Utility","Movement, chat and world information")
 .category("camera","Camera","Zoom and free-look controls")
 .category("visual","Visual","Optional world-space visual aids")
-.category("performance","Performance","Graphics and frame pacing options");
+.category("performance","Performance","Graphics and frame pacing options")
+.category("mining","Mining Safety","Avoid lava-adjacent and unbreakable blocks while mining");
 auto& registry=ModuleRegistry::get();
 for(const auto& f:kFeatures) {
 ConfigNodeV2 node; node.id=std::string(f.key); node.key=node.id; node.title=std::string(f.title);
