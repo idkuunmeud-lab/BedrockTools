@@ -1,4 +1,5 @@
 #include "smartautomine.hpp"
+#include "modules/ModuleRegistry.hpp"
 
 #include <bedrocktools/events/BlockBreakAttemptEvent.hpp>
 #include <bedrocktools/events/EventBus.hpp>
