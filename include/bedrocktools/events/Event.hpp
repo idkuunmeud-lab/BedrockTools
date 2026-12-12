@@ -13,7 +13,8 @@ enum class EventType : std::uint32_t {
     ScreenState,
     LocalPlayerPreTick,
     GameModeAction,
-    ContainerSlotSelected
+    ContainerSlotSelected,
+    BlockBreakAttempt
 };
 
 enum class EventPriority : std::int32_t {
