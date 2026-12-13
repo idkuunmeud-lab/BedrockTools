@@ -44,6 +44,24 @@ void InventoryAccess::initialize() {
         memory::resolve(memory::SignatureId::ActorGetOffhandSlot));
 }
 
+int InventoryAccess::findFirstSlot(const sdk::Player* player, std::string_view identifierPart) const {
+    if (!player || identifierPart.empty()) return -1;
+    std::uintptr_t begin = 0;
+    std::size_t size = 0;
+    if (!inventorySlots(player, begin, size) || !begin) return -1;
+
+    for (std::size_t slot = 0; slot < size; ++slot) {
+        const auto* stack = reinterpret_cast<const void*>(begin + slot * ItemStackSize);
+        if (countStack(stack, identifierPart) > 0) return static_cast<int>(slot);
+    }
+    return -1;
+}
+
+bool InventoryAccess::offhandContains(const sdk::Player* player, std::string_view identifierPart) const {
+    if (!player || !m_getOffhandSlot || identifierPart.empty()) return false;
+    return countStack(m_getOffhandSlot(player), identifierPart) > 0;
+}
+
 int InventoryAccess::countItems(const sdk::Player* player, std::string_view identifierPart) const {
     if (!player) return 0;
     std::uintptr_t begin = 0;
