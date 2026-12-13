@@ -11,6 +11,8 @@ public:
     static InventoryAccess& get();
     void initialize();
     int countItems(const sdk::Player* player, std::string_view identifierPart) const;
+    int findFirstSlot(const sdk::Player* player, std::string_view identifierPart) const;
+    bool offhandContains(const sdk::Player* player, std::string_view identifierPart) const;
     int countStack(const void* stack, std::string_view identifierPart) const;
 
 private:
