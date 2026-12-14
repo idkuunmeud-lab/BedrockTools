@@ -44,6 +44,7 @@ void FPSUnlockerModule::onMenuRegistered() {
     target.title = "FPS Limit";
     target.description = "Temporarily unavailable: this control is retained for configuration compatibility, but no FPS cap is applied while safe display-synchronized pacing is being developed.";
     target.category = "pacing";
+    target.disabled = true;
     target.type = ConfigControlTypeV2::SliderInt;
     target.minValue = "0";
     target.maxValue = "240";
