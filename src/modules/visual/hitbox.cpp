@@ -386,7 +386,7 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
 HitboxModule::HitboxModule()
     : Module("Hitbox", "Displays hitboxes of entities.") {
 
-    showInMenu = true;
+    showInMenu = false;
 
     m_patched = false;
     m_patchTarget = nullptr;
