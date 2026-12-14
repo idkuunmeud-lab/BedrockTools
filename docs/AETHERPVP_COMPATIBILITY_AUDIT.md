@@ -62,13 +62,19 @@ A first source implementation is present on the `aethergold-auto-modules` branch
 
 This is source-level work only. It has not been compiled or tested in-game. The block lookup signature and object layout must be verified against the exact installed Minecraft binary before treating it as runtime-safe. The lava check only covers the six directly adjacent blocks; it is not a general hazard/path predictor.
 
-### AutoTotem — not implemented yet
+### AutoTotem — active work; transfer backend not verified
 
-The current `InventoryAccess` implementation can count item stacks and read the offhand slot, but the inspected API does not provide a verified, safe operation for moving a stack from the main inventory into the offhand. The available container-slot selection hook is not an offhand inventory transaction. Do not use raw byte-copying of ItemStack objects as a substitute; their internal ownership/layout has not been established.
+The branch now has inventory-side detection groundwork: `InventoryAccess::findFirstSlot` locates the first matching main-inventory stack, and `offhandContains` checks the offhand. These are read-only helpers; they do not move items.
 
-### Fast XP — not implemented yet
+The native multiplayer path must be a server-authoritative inventory operation. Bedrock's ItemStackRequest flow requires a correctly formed request/action, request ID handling, and authoritative response handling. This repository currently exposes generic packet creation/sending signatures, but `Packet.hpp` only provides a generic payload pointer: there are no typed ItemStackRequest/action/response definitions or verified constructors in this SDK. Sending a guessed packet layout would risk inventory desynchronization or item loss, so it is intentionally not implemented.
 
-The current game-mode use-item event reports whether an item-use action succeeded, but does not expose a verified XP-projectile creation/ownership API. The supplied Script API reference behavior creates extra XP-bottle projectiles, which is duplication rather than a simple throw-cooldown optimization. No native implementation should be added until the intended offline/private-world behavior and the exact native projectile API are established.
+Two public native approaches were inspected and rejected as drop-in implementations: the `potatoClient` AutoTotem uses direct container mutation on a server-player tick and explicitly limits itself to singleplayer; the Perlin project implements protocol-side inventory state in a separate client/proxy architecture, not this in-process Android module ABI. Neither establishes a safe multiplayer call for this target build. The available container-slot selection hook is not an offhand inventory transaction. Do not raw-copy ItemStack objects or reuse offsets/signatures from another build.
+
+Next implementation gate: establish the exact target-build ItemStackRequest API or a verified native client inventory-move function, including slot/container mapping and response semantics. Until then, AutoTotem must remain unimplemented rather than pretend to work.
+
+### Fast XP — dropped from the current module scope
+
+Fast XP is no longer part of this module batch and will not be implemented unless explicitly requested again.
 
 ### Build and validation status
 
