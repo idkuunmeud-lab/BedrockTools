@@ -39,7 +39,7 @@ void ClientHitFeedbackModule::onDisable() {
         m_hasPredictedHit = false;
         m_lastPredictedHit = {};
     }
-    submitDrawCommands(moduleId, {});
+    pl::modmenu::submitDrawCommands(moduleId, {});
 }
 
 void ClientHitFeedbackModule::onFrame() {
@@ -65,38 +65,38 @@ void ClientHitFeedbackModule::onFrame() {
     }
 
     if (!visible) {
-        submitDrawCommands(moduleId, {});
+        pl::modmenu::submitDrawCommands(moduleId, {});
         return;
     }
 
     const std::string label = "PREDICTED HIT";
     const float width = static_cast<float>(label.size()) * size * 0.58f + 16.0f;
     const float height = size + 12.0f;
-    std::vector<PLModMenu_DrawCommand> commands;
+    std::vector<pl::modmenu::DrawCommand> commands;
 
     if (background) {
-        PLModMenu_DrawCommand panel{};
-        panel.type = PL_DRAW_RECT_FILLED;
+        pl::modmenu::DrawCommand panel{};
+        panel.type = pl::modmenu::DrawCommandType::RectFilled;
         panel.x = x;
         panel.y = y;
         panel.w = width;
         panel.h = height;
         panel.color = 0xB0000000;
-        commands.push_back(panel);
+        commands.push_back(std::move(panel));
     }
 
-    PLModMenu_DrawCommand text{};
-    text.type = PL_DRAW_TEXT;
+    pl::modmenu::DrawCommand text{};
+    text.type = pl::modmenu::DrawCommandType::Text;
     text.x = x + 8.0f;
     text.y = y + 5.0f;
     text.w = width - 16.0f;
     text.h = height - 8.0f;
     text.size = size;
     text.color = 0xFFFF5555;
-    text.text = label.c_str();
-    commands.push_back(text);
+    text.text = label;
+    commands.push_back(std::move(text));
 
-    submitDrawCommands(moduleId, commands);
+    pl::modmenu::submitDrawCommands(moduleId, commands);
 }
 
 void ClientHitFeedbackModule::loadConfig(const nlohmann::json& json) {
