@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Module.hpp"
+#include "core/memory/Hooks.hpp"
 
 class TimeChangerModule : public Module {
 public:
@@ -23,6 +24,8 @@ private:
 
     int m_customTime = 18000;
     bool m_patched = false;
+    bedrocktools::hooks::Handle m_getTimeHook = nullptr;
+    bedrocktools::hooks::Handle m_setTimeHook = nullptr;
     void* m_patchTargetGetTime = nullptr;
     void* m_patchTargetSetTime = nullptr;
     int m_realTime = 0;
