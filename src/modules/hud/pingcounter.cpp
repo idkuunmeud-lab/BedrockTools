@@ -50,11 +50,11 @@ PingCounterModule::~PingCounterModule() {
 }
 
 void PingCounterModule::onInit() {
-    if (m_patchTarget) return;
-    uintptr_t addr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RaknetUpdate);
-    if (addr != 0) {
-        m_patchTarget = (void*)addr;
+    if (!m_patchTarget) {
+        const uintptr_t address = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RaknetUpdate);
+        if (address != 0) m_patchTarget = reinterpret_cast<void*>(address);
     }
+    applyPatch();
 }
 
 void PingCounterModule::applyPatch() {
@@ -66,7 +66,7 @@ void PingCounterModule::applyPatch() {
 void PingCounterModule::onEnable() {
     m_ping.store(0, std::memory_order_release);
     m_hasPing.store(false, std::memory_order_release);
-    applyPatch();
+    onInit();
 }
 
 void PingCounterModule::onDisable() {
