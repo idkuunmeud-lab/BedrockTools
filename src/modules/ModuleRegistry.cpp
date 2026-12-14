@@ -97,7 +97,10 @@ void ModuleRegistry::onFrame() {
 
 bool ModuleRegistry::onMouseEvent(int button, bool isDown) {
     bool consumed = false;
-    for (auto* module : mView) if (module->onMouseEvent(button, isDown)) consumed = true;
+    for (auto* module : mView) {
+        // Disabled modules must never consume input or run mouse-side behavior.
+        if (module->enabled && module->onMouseEvent(button, isDown)) consumed = true;
+    }
     return consumed;
 }
 
