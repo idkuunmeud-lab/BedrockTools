@@ -38,7 +38,7 @@ constexpr std::array<AetherFeature,39> kFeatures{{
 {"chat_timestamps","Chat Timestamps","Add local timestamps to supported chat and system messages.","bedrocktools.Chat Timestamps","utility"},
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
 {"freecam","Freecam","Move the camera independently while keeping your player in place.","bedrocktools.Freecam","camera"},
-{"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
+{"hitbox","Hitbox","Temporarily unavailable: renderer crash investigation is pending.","bedrocktools.Hitbox","visual"},
 {"block_esp","Block ESP","Highlight ores, storage blocks, beds and utility blocks through terrain.","bedrocktools.Block ESP","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},
 {"swing_modifier","Swing Modifier","Customize the visual first-person swing animation.","bedrocktools.Swing Modifier","visual"},
@@ -68,6 +68,7 @@ ConfigNodeV2 node; node.id=std::string(f.key); node.key=node.id; node.title=std:
 node.description=std::string(f.description); node.category=std::string(f.category);
 node.type=ConfigControlTypeV2::Toggle; node.defaultValue="false";
 if(Module* module=registry.find(f.moduleId)) { node.currentValue=module->masterEnabled?"true":"false"; node.hasCurrentValue=true; }
+if(f.key=="hitbox") { node.disabled=true; node.description="Temporarily disabled because enabling it crashed Minecraft 1.26.70.3."; }
 else { node.disabled=true; node.description+=" (not available in this build)"; }
 schema.node(std::move(node));
 }
