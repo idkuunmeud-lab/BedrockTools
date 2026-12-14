@@ -15,10 +15,11 @@ static void _update_hook(void* _this) {
         _update_orig(_this);
     }
     
-    if (g_pingMod && g_pingMod->enabled) {
+    if (g_pingMod && g_pingMod->enabled && _this) {
         int avgPing = *(int*)((uintptr_t)_this + bedrocktools::sdk::offsets::RakNetConnector::mAvgPing);
         if (avgPing >= 0) {
             g_pingMod->m_ping.store(avgPing, std::memory_order_release);
+            g_pingMod->m_hasPing.store(true, std::memory_order_release);
             g_last_update_time = std::chrono::steady_clock::now();
         }
     }
@@ -63,18 +64,24 @@ void PingCounterModule::applyPatch() {
 }
 
 void PingCounterModule::onEnable() {
+    m_ping.store(0, std::memory_order_release);
+    m_hasPing.store(false, std::memory_order_release);
     applyPatch();
 }
 
 void PingCounterModule::onDisable() {
     m_ping.store(0, std::memory_order_release);
+    m_hasPing.store(false, std::memory_order_release);
     submitDrawCommands(moduleId, {});
 }
 
 void PingCounterModule::onFrame() {
     if (!enabled) return;
 
-    std::string text = "Ping: " + std::to_string(m_ping.load(std::memory_order_acquire)) + " ms";
+    const bool hasPing = m_hasPing.load(std::memory_order_acquire);
+    std::string text = hasPing
+        ? "Ping: " + std::to_string(m_ping.load(std::memory_order_acquire)) + " ms"
+        : "Ping: --";
 
     std::vector<PLModMenu_DrawCommand> cmds;
     
