@@ -6,8 +6,15 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,32> kFeatures{{
+constexpr std::array<AetherFeature,39> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
+{"aimbot","Melee Aimbot","Automatically aims toward a valid nearby player target.","bedrocktools.Aimbot","combat"},
+{"bow_aimbot","Bow Aimbot","Automatically aims bows and crossbows using an estimated ballistic arc.","bedrocktools.Bow Aimbot","combat"},
+{"projectile_aimbot","Projectile Aimbot","Automatically aims thrown projectiles using an estimated ballistic arc.","bedrocktools.Projectile Aimbot","combat"},
+{"triggerbot","TriggerBot","Automatically attacks a valid player under your crosshair with a configurable delay.","bedrocktools.TriggerBot","combat"},
+{"auto_clicker","AutoClicker","Repeats attacks while the native attack input is held.","bedrocktools.AutoClicker","combat"},
+{"kill_aura","KillAura","Automatically attacks the nearest visible player inside the configured range.","bedrocktools.KillAura","combat"},
+{"client_hit_feedback","Client Hit Registration","Show immediate local hit prediction feedback; this is not server confirmation.","bedrocktools.Client Hit Registration","combat"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
 {"ping_counter","Ping Counter","Show the server ping.","bedrocktools.Ping Counter","pvp_hud"},
