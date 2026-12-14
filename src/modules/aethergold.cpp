@@ -68,8 +68,13 @@ ConfigNodeV2 node; node.id=std::string(f.key); node.key=node.id; node.title=std:
 node.description=std::string(f.description); node.category=std::string(f.category);
 node.type=ConfigControlTypeV2::Toggle; node.defaultValue="false";
 if(Module* module=registry.find(f.moduleId)) { node.currentValue=module->masterEnabled?"true":"false"; node.hasCurrentValue=true; }
-if(f.key=="hitbox") { node.disabled=true; node.description="Temporarily disabled because enabling it crashed Minecraft 1.26.70.3."; }
-else { node.disabled=true; node.description+=" (not available in this build)"; }
+if (f.key == "hitbox") {
+    node.disabled = true;
+    node.description = "Temporarily disabled because enabling it crashed Minecraft 1.26.70.3.";
+} else if (f.category == "combat") {
+    node.disabled = true;
+    node.description += " (combat automation category is disabled in this build)";
+}
 schema.node(std::move(node));
 }
 setConfigSchemaJson(moduleId,schema.toJson());
