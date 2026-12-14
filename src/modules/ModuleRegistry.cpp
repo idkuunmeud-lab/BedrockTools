@@ -46,6 +46,12 @@
 #include "hud/tablist.hpp"
 #include "hud/combocounter.hpp"
 #include "hud/hittiming.hpp"
+#include "hud/clienthitfeedback.hpp"
+#include "player/aimbot.hpp"
+#include "player/projectileaim.hpp"
+#include "player/autoclicker.hpp"
+#include "player/killaura.hpp"
+#include "player/triggerbot.hpp"
 #include "visual/chunkborder.hpp"
 #include "visual/projectiletrajectory.hpp"
 #include "visual/hitbox.hpp"
@@ -77,7 +83,11 @@ const std::vector<Module*>& ModuleRegistry::modules() const {
 
 void ModuleRegistry::initialize() {
     if (mInitialized) return;
-    // Initialize only modules enabled by the saved configuration. Disabled modules\n    // must not install game hooks or touch version-sensitive game state at startup.\n    for (auto* module : mView) {\n        if (module->enabled) module->initializeOnce();\n    }
+    // Initialize only modules enabled by the saved configuration.
+    // Disabled modules must not install game hooks or touch version-sensitive game state at startup.
+    for (auto* module : mView) {
+        if (module->enabled) module->initializeOnce();
+    }
     mInitialized = true;
 }
 
@@ -117,6 +127,7 @@ void registerAllModules() {
     registry.emplace<ReachCounterModule>();
     registry.emplace<ComboDisplay>();
     registry.emplace<HitTimingModule>();
+    registry.emplace<ClientHitFeedbackModule>();
     registry.emplace<BreakIndicatorModule>();
     registry.emplace<PlayerCoordsModule>();
     registry.emplace<CompassModule>();
@@ -132,6 +143,12 @@ void registerAllModules() {
     registry.emplace<SmartAutoMineModule>();
     registry.emplace<AutoSprintModule>();
     registry.emplace<AimAssistModule>();
+    registry.emplace<AimbotModule>();
+    registry.emplace<BowAimbotModule>();
+    registry.emplace<ProjectileAimbotModule>();
+    registry.emplace<TriggerBotModule>();
+    registry.emplace<AutoClickerModule>();
+    registry.emplace<KillAuraModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
     registry.emplace<NoDisconnectModule>();
