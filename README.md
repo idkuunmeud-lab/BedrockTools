@@ -23,7 +23,7 @@ The list below reflects the modules currently registered in src/modules/ModuleRe
 
 **HUD and information:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Client Hit Registration, Combo Display, Compass, Debug Menu, FPS Display, Hit Timing, Inventory Supply, Keystrokes, Ping Counter, Player Coords, PotionHUD, Pot Counter, Reach Counter, Session Timer, Target Info, Speed Display, Tablist, Totem Counter, World Time.
 
-**Player and interaction:** Aim Assist, Aimbot, AutoClicker, AutoGG, AutoSprint, Bow Aimbot, KillAura, Nick, Projectile Aimbot, Quick Loot, Skin Stealer, Time Changer, TriggerBot, Weather Changer.
+**Player and interaction:** Aim Assist, Melee Aimbot, AutoClicker, AutoGG, AutoSprint, Bow Aimbot, KillAura, Nick, Projectile Aimbot, Quick Loot, Skin Stealer, Time Changer, TriggerBot, Weather Changer.
 
 **Miscellaneous:** Chat Timestamps, CPS Limiter, Force Global RP, Hive Utils, No Disconnect, No Touch Border.
 
