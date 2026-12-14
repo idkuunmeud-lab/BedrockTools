@@ -447,8 +447,8 @@ void HitboxModule::onInit() {
     uintptr_t afn = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ActorFetchNearbyActorsSorted);
     if (afn) s_actorFetchNearby = (Actor_fetchNearbyActorsSorted_t)afn;
 
-    m_tickSubscription = bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
-        [](auto& event) { s_hitboxTickCallback(event.player); });
+    // Quarantined for MC 1.26.70.3: renderer offsets are not validated and enabling it crashed the game.
+    // Do not read actor components or install the RenderLevel hook until the renderer is rewritten.
 }
 
 void HitboxModule::applyPatch() {
@@ -460,7 +460,7 @@ void HitboxModule::applyPatch() {
 }
 
 void HitboxModule::onEnable() {
-    applyPatch();
+    // Intentionally unavailable until the renderer crash is fixed.
 }
 
 void HitboxModule::onDisable() {
