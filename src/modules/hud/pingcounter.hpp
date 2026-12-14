@@ -17,6 +17,7 @@ public:
     void saveConfig(nlohmann::json& j) override;
 
     std::atomic_int m_ping{0};
+    std::atomic_bool m_hasPing{false};
 private:
     void applyPatch();
     
