@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, master, aethergold-final-build]
+    branches: [main, master, aethergold-final-build, aethergold-mega-update]
   pull_request:
   workflow_dispatch:
 
