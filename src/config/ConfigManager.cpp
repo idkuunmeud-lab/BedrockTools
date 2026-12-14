@@ -63,10 +63,28 @@ void ConfigManager::load() {
 
         const auto& modulesObj = j["Modules"];
         for (auto* mod : ModuleRegistry::get().modules()) {
+            const nlohmann::json* moduleConfig = nullptr;
             if (modulesObj.contains(mod->name)) {
-                mod->loadConfig(modulesObj[mod->name]);
+                moduleConfig = &modulesObj[mod->name];
             } else if (std::string_view(mod->name) == "Hive Utils" && modulesObj.contains("AutoReQ")) {
-                mod->loadConfig(modulesObj["AutoReQ"]);
+                moduleConfig = &modulesObj["AutoReQ"];
+            }
+
+            if (!moduleConfig) continue;
+            if (!moduleConfig->is_object()) {
+                pl::log::Logger::getOrCreate("BedrockTools").error(
+                    "Skipping invalid configuration for module '{}': expected an object", mod->name);
+                continue;
+            }
+
+            try {
+                mod->loadConfig(*moduleConfig);
+            } catch (const std::exception& error) {
+                pl::log::Logger::getOrCreate("BedrockTools").error(
+                    "Failed to load configuration for module '{}': {}", mod->name, error.what());
+            } catch (...) {
+                pl::log::Logger::getOrCreate("BedrockTools").error(
+                    "Failed to load configuration for module '{}': unknown error", mod->name);
             }
         }
     } catch (const std::exception& error) {
