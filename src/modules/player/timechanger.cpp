@@ -66,16 +66,14 @@ void TimeChangerModule::updateRealTime(int newTime) {
 }
 
 void TimeChangerModule::onInit() {
-    if (m_patchTargetGetTime) return;
-    
-    uintptr_t addrGetTime = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::Time);
-    if (addrGetTime != 0) {
-        m_patchTargetGetTime = (void*)addrGetTime;
+    if (!m_patchTargetGetTime) {
+        const uintptr_t address = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::Time);
+        if (address != 0) m_patchTargetGetTime = reinterpret_cast<void*>(address);
     }
 
-    uintptr_t addrSetTime = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::SetTime);
-    if (addrSetTime != 0) {
-        m_patchTargetSetTime = (void*)addrSetTime;
+    if (!m_patchTargetSetTime) {
+        const uintptr_t address = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::SetTime);
+        if (address != 0) m_patchTargetSetTime = reinterpret_cast<void*>(address);
     }
 
     applyPatch();
@@ -107,9 +105,7 @@ void TimeChangerModule::applyPatch() {
 }
 
 void TimeChangerModule::onEnable() {
-    if (!m_patched) {
-        applyPatch();
-    }
+    onInit();
 }
 
 void TimeChangerModule::onDisable() {
