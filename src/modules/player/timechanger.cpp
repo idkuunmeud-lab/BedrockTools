@@ -43,6 +43,11 @@ TimeChangerModule::TimeChangerModule()
 
 TimeChangerModule::~TimeChangerModule() {
     if (g_timeChangerMod == this) g_timeChangerMod = nullptr;
+    bedrocktools::hooks::remove(m_setTimeHook);
+    bedrocktools::hooks::remove(m_getTimeHook);
+    m_setTimeHook = nullptr;
+    m_getTimeHook = nullptr;
+    m_patched = false;
 }
 
 int TimeChangerModule::getCustomTime() const {
@@ -78,8 +83,26 @@ void TimeChangerModule::onInit() {
 
 void TimeChangerModule::applyPatch() {
     if (m_patched || !m_patchTargetGetTime || !m_patchTargetSetTime) return;
-    bedrocktools::hooks::install(m_patchTargetGetTime, (void*)_getTime_hook, (void**)&_getTime_orig);
-    bedrocktools::hooks::install(m_patchTargetSetTime, (void*)_setTime_hook, (void**)&_setTime_orig);
+
+    m_getTimeHook = bedrocktools::hooks::install(
+        m_patchTargetGetTime, reinterpret_cast<void*>(_getTime_hook),
+        reinterpret_cast<void**>(&_getTime_orig));
+    if (!m_getTimeHook) {
+        _getTime_orig = nullptr;
+        return;
+    }
+
+    m_setTimeHook = bedrocktools::hooks::install(
+        m_patchTargetSetTime, reinterpret_cast<void*>(_setTime_hook),
+        reinterpret_cast<void**>(&_setTime_orig));
+    if (!m_setTimeHook) {
+        bedrocktools::hooks::remove(m_getTimeHook);
+        m_getTimeHook = nullptr;
+        _getTime_orig = nullptr;
+        _setTime_orig = nullptr;
+        return;
+    }
+
     m_patched = true;
 }
 
