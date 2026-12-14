@@ -14,7 +14,7 @@ constexpr std::array<AetherFeature,39> kFeatures{{
 {"triggerbot","TriggerBot","Automatically attacks a valid player under your crosshair with a configurable delay.","bedrocktools.TriggerBot","combat"},
 {"auto_clicker","AutoClicker","Repeats attacks while the native attack input is held.","bedrocktools.AutoClicker","combat"},
 {"kill_aura","KillAura","Automatically attacks the nearest visible player inside the configured range.","bedrocktools.KillAura","combat"},
-{"client_hit_feedback","Client Hit Registration","Show immediate local hit prediction feedback; this is not server confirmation.","bedrocktools.Client Hit Registration","combat"},
+{"client_hit_feedback","Client Hit Registration","Show local hit feedback for your own input; this is not server confirmation.","bedrocktools.Client Hit Registration","pvp_hud"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
 {"ping_counter","Ping Counter","Show the server ping.","bedrocktools.Ping Counter","pvp_hud"},
@@ -56,7 +56,7 @@ using namespace pl::modmenu;
 ConfigSchemaBuilder schema;
 schema.defaultCategory("pvp_hud")
 .category("pvp_hud","PvP HUD","Combat-relevant information overlays")
-.category("combat","Combat Hacks","Touch aim assistance and target selection")
+.category("combat","Disabled Combat Automation","Unavailable in this build")
 .category("utility","Utility","Movement, chat and world information")
 .category("camera","Camera","Zoom and free-look controls")
 .category("visual","Visual","Optional world-space visual aids")
