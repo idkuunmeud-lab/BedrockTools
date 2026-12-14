@@ -8,7 +8,9 @@
 #include <pl/ModMenuConfig.hpp>
 
 FPSUnlockerModule::FPSUnlockerModule()
-    : Module("FPS Unlocker", "Temporarily disabled: the previous EGL swap-interval override and callback sleep caused unstable frame pacing on Android.") {}
+    : Module("FPS Unlocker", "Temporarily unavailable: safe display-synchronized frame pacing is not implemented.") {
+    showInMenu = false;
+}
 
 void FPSUnlockerModule::onInit() {}
 
