@@ -6,8 +6,15 @@
 #include <string_view>
 namespace {
 struct AetherFeature { std::string_view key,title,description,moduleId,category; };
-constexpr std::array<AetherFeature,32> kFeatures{{
+constexpr std::array<AetherFeature,39> kFeatures{{
 {"aim_assist","Aim Assist","Guides touch aim toward a nearby player while you are turning.","bedrocktools.Aim Assist","combat"},
+{"aimbot","Melee Aimbot","Automatically aims toward a valid nearby player target.","bedrocktools.Aimbot","combat"},
+{"bow_aimbot","Bow Aimbot","Automatically aims bows and crossbows using an estimated ballistic arc.","bedrocktools.Bow Aimbot","combat"},
+{"projectile_aimbot","Projectile Aimbot","Automatically aims thrown projectiles using an estimated ballistic arc.","bedrocktools.Projectile Aimbot","combat"},
+{"triggerbot","TriggerBot","Automatically attacks a valid player under your crosshair with a configurable delay.","bedrocktools.TriggerBot","combat"},
+{"auto_clicker","AutoClicker","Repeats attacks while the native attack input is held.","bedrocktools.AutoClicker","combat"},
+{"kill_aura","KillAura","Automatically attacks the nearest visible player inside the configured range.","bedrocktools.KillAura","combat"},
+{"client_hit_feedback","Client Hit Registration","Show immediate local hit prediction feedback; this is not server confirmation.","bedrocktools.Client Hit Registration","combat"},
 {"target_info","Target Info","Show distance to the last actor you attacked.","bedrocktools.Target Info","pvp_hud"},
 {"fps_display","FPS Display","FPS callback-rate estimate and frame-time graph.","bedrocktools.FPS Display","pvp_hud"},
 {"ping_counter","Ping Counter","Show the server ping.","bedrocktools.Ping Counter","pvp_hud"},
@@ -30,7 +37,7 @@ constexpr std::array<AetherFeature,32> kFeatures{{
 {"world_time","World Time","Display the in-world clock in 12-hour or 24-hour format.","bedrocktools.World Time","utility"},
 {"chat_timestamps","Chat Timestamps","Add local timestamps to supported chat and system messages.","bedrocktools.Chat Timestamps","utility"},
 {"zoom","Zoom","Smooth camera zoom with configurable FOV.","bedrocktools.Zoom","camera"},
-{"freelook","Freelook","Look around without changing your player's facing or movement direction.","bedrocktools.Freelook","camera"},
+{"freecam","Freecam","Move the camera independently while keeping your player in place.","bedrocktools.Freecam","camera"},
 {"hitbox","Hitbox","Display entity hitboxes with optional tracer lines.","bedrocktools.Hitbox","visual"},
 {"block_esp","Block ESP","Highlight ores, storage blocks, beds and utility blocks through terrain.","bedrocktools.Block ESP","visual"},
 {"view_model","View Model","Customize first-person item position, rotation and scale.","bedrocktools.View Model","visual"},

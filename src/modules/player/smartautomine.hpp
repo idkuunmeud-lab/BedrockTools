@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Module.hpp"
+#include "modules/Module.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <chrono>
 #include <cstdint>
