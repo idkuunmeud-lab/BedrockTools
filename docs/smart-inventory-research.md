@@ -61,3 +61,14 @@ These mappings are invoked through inventory-screen controls. They are useful re
 ## Safety invariant
 
 Do not send an experimental ItemStackRequest, mutate local ItemStack memory, or advertise the module as working until the request layout and post-request synchronization path are verified for the target build. A malformed request can desynchronize or corrupt the player's inventory state.
+
+
+## Protocol cross-check (1.26.71)
+
+The official Bedrock protocol reference lists 1.26.71 as protocol 2259 with no packet changes from 1.26.70. Packet 147 is ItemStackRequestPacket. The wire-level CombinedHotbarAndInventoryContainer enum is **12**, not 35. Slot descriptors serialize a full container name, slot index, and ItemStackNetIdVariant. The native SDK enum value must not be substituted for the wire enum without confirming the serializer mapping.
+
+References:
+- https://mojang.github.io/bedrock-protocol-docs/changelog/
+- https://mojang.github.io/bedrock-protocol-docs/1.26.70/packets/item-stack-request-packet/
+
+Current source work adds a nine-slot settings panel and a read-only 36-slot snapshot path. The module detects depleted configured slots and records a matching main-inventory source slot. It does not yet submit transfer requests.
