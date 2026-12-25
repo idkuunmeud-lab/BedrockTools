@@ -327,7 +327,7 @@ bool InventoryRequestBridge::refill(
     const void* inventoryContainer = InventoryAccess::get().container(player);
     if (!manager || !inventoryContainer) return false;
 
-    void** takeVtable = native.takeVtable();
+    void** takeVtable = transferActionVtable;
     if (!takeVtable) return false;
 
     auto* action = static_cast<RawTakeAction*>(::operator new(sizeof(RawTakeAction), std::nothrow));
