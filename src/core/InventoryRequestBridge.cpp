@@ -348,7 +348,6 @@ bool InventoryRequestBridge::refill(
                 reinterpret_cast<const std::byte*>(manager) + ManagerRequestOffset,
                 sizeof(request));
     if (!request) {
-        native.endRequest(manager);
         reinterpret_cast<void (*)(void*)>(takeVtable[1])(action);
         return false;
     }
