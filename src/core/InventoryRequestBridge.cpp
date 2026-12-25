@@ -116,10 +116,10 @@ constexpr std::size_t ManagerPlayerOffset = 16;
 constexpr std::size_t ManagerEnabledOffset = 8;
 constexpr std::size_t ManagerClientOffset = 9;
 constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
-constexpr std::size_t ManagerCursorDragOffset = 88;
-constexpr std::size_t ManagerHandlingResponseOffset = 96;
-constexpr std::size_t ManagerRequestOffset = 104;
-constexpr std::size_t ManagerSize = 144;
+constexpr std::size_t ManagerHandlingResponseOffset = 88;
+constexpr std::size_t ManagerRequestOffset = 96;
+constexpr std::size_t ManagerRequestBatchOffset = 104;
+constexpr std::size_t ManagerSize = 136;
 constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 constexpr std::uint8_t ItemStackRequestActionTakeType = 0;
@@ -248,8 +248,7 @@ bool managerLooksValid(std::uintptr_t manager,
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(manager);
     if (bytes[ManagerEnabledOffset] != 1 || bytes[ManagerClientOffset] != 1 ||
         bytes[ManagerHandlingResponseOffset] != 0 ||
-        bytes[ManagerCurrentRequestHasCraftActionOffset] > 1 ||
-        bytes[ManagerCursorDragOffset] > 1) return false;
+        bytes[ManagerCurrentRequestHasCraftActionOffset] > 1) return false;
 
     std::uintptr_t owner = 0;
     std::uintptr_t request = 0;
