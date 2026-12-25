@@ -73,12 +73,12 @@ struct alignas(8) RawPlaceAction {
     RawSlotInfo source{};
     RawSlotInfo destination{};
 };
-static_assert(sizeof(RawTakeAction) == 104);
-static_assert(offsetof(RawTakeAction, actionType) == 8);
-static_assert(offsetof(RawTakeAction, destinationSerialized) == 16);
-static_assert(offsetof(RawTakeAction, amount) == 18);
-static_assert(offsetof(RawTakeAction, source) == 24);
-static_assert(offsetof(RawTakeAction, destination) == 64);
+static_assert(sizeof(RawPlaceAction) == 104);
+static_assert(offsetof(RawPlaceAction, actionType) == 8);
+static_assert(offsetof(RawPlaceAction, destinationSerialized) == 16);
+static_assert(offsetof(RawPlaceAction, amount) == 18);
+static_assert(offsetof(RawPlaceAction, source) == 24);
+static_assert(offsetof(RawPlaceAction, destination) == 64);
 
 struct NativeFunctions {
     using BeginRequest = void (*)(void*, std::uint8_t);
@@ -102,7 +102,7 @@ void addRequestActionDetour(void* manager, std::unique_ptr<ItemStackRequestActio
     if (action) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(action.get());
         const auto type = bytes[8];
-        if (type == ItemStackRequestActionTakeType || type == 1) {
+        if (type == ItemStackRequestActionPlaceType) {
             auto** vtable = *reinterpret_cast<void***>(action.get());
             if (vtable) transferActionVtable.store(vtable, std::memory_order_release);
         }
@@ -307,11 +307,11 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     void* manager = findManager(player);
     if (!manager) return false;
 
-    auto* action = static_cast<RawTakeAction*>(::operator new(sizeof(RawTakeAction), std::nothrow));
+    auto* action = static_cast<RawPlaceAction*>(::operator new(sizeof(RawPlaceAction), std::nothrow));
     if (!action) return false;
-    ::new (action) RawTakeAction{};
+    ::new (action) RawPlaceAction{};
     action->vtable = actionVtable;
-    action->actionType = ItemStackRequestActionTakeType;
+    action->actionType = ItemStackRequestActionPlaceType;
     action->destinationSerialized = 1;
     action->amountSerialized = 1;
     action->amount = source.count;
