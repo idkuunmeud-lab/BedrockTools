@@ -8,6 +8,8 @@ class InventoryRequestBridge {
 public:
     static InventoryRequestBridge& get();
 
+    void initialize();
+
     bool refill(const sdk::Player* player,
                 std::size_t destinationSlot,
                 std::size_t sourceSlot,
