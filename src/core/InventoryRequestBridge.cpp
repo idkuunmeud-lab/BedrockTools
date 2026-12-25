@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
@@ -113,7 +114,7 @@ NativeFunctions& functions() {
     static NativeFunctions native;
     if (!native.beginRequest) {
         native.beginRequest = reinterpret_cast<NativeFunctions::BeginRequest>(
-            memory::resolve(memory::SignatureId::ItemStackNetManagerBeginRequest));
+            bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::ItemStackNetManagerBeginRequest));
     }
     if (!native.addContainer) {
         native.addContainer = reinterpret_cast<NativeFunctions::AddContainer>(
