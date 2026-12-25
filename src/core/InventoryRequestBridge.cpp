@@ -122,7 +122,7 @@ void* openMinecraftLibrary() {
         const char* path = std::strchr(line, '/');
         if (!path || !std::strstr(path, "libminecraftpe.so")) continue;
         std::string fullPath(path);
-        while (!fullPath.empty() && (fullPath.back() == '\\n' || fullPath.back() == '\\r')) fullPath.pop_back();
+        while (!fullPath.empty() && (fullPath.back() == '\n' || fullPath.back() == '\r')) fullPath.pop_back();
         handle = dlopen(fullPath.c_str(), RTLD_NOW | RTLD_NOLOAD);
         if (handle) break;
     }
