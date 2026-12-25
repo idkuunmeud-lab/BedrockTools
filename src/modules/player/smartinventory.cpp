@@ -27,6 +27,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
         if (!m_slotEnabled[index]) {
             m_lastHotbarItem[index].clear();
             m_pendingRefill[index].clear();
+            m_pendingSourceSlot[index] = -1;
             continue;
         }
 
@@ -34,6 +35,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
         if (hotbar.occupied()) {
             m_lastHotbarItem[index] = hotbar.identifier;
             m_pendingRefill[index].clear();
+            m_pendingSourceSlot[index] = -1;
             continue;
         }
 
