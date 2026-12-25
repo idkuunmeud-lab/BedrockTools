@@ -29,7 +29,7 @@ constexpr std::size_t ManagerHandlingResponseOffset = 88;
 constexpr std::size_t ManagerRequestOffset = 96;
 constexpr std::size_t ManagerSize = 136;
 constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
-constexpr std::uint8_t ItemStackRequestActionTakeType = 0;
+constexpr std::uint8_t ItemStackRequestActionPlaceType = 1;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 
 class ItemStackRequestAction {
@@ -62,9 +62,9 @@ static_assert(sizeof(RawSlotInfo) == 40);
 static_assert(offsetof(RawSlotInfo, slot) == 12);
 static_assert(offsetof(RawSlotInfo, netIdVariant) == 16);
 
-struct alignas(8) RawTakeAction {
+struct alignas(8) RawPlaceAction {
     void** vtable = nullptr;
-    std::uint8_t actionType = ItemStackRequestActionTakeType;
+    std::uint8_t actionType = ItemStackRequestActionPlaceType;
     std::array<std::uint8_t, 7> basePadding{};
     std::uint8_t destinationSerialized = 1;
     std::uint8_t amountSerialized = 1;
