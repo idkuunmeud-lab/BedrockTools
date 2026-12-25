@@ -4,6 +4,7 @@
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 
 namespace bedrocktools::core {
