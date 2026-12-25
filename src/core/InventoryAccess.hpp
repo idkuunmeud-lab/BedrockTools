@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <string>
 #include <string_view>
 
@@ -13,6 +14,7 @@ namespace bedrocktools::core {
 struct InventorySlotSnapshot {
     std::string identifier;
     std::uint8_t count = 0;
+    std::array<std::uint8_t, 24> netIdVariant{};
     bool occupied() const noexcept { return count != 0 && !identifier.empty(); }
 };
 
@@ -26,6 +28,7 @@ public:
     void initialize();
     int countItems(const sdk::Player* player, std::string_view identifierPart) const;
     int countStack(const void* stack, std::string_view identifierPart) const;
+    const void* container(const sdk::Player* player) const;
     bool snapshot(const sdk::Player* player,
                   std::array<InventorySlotSnapshot, PlayerSlotCount>& slots) const;
 
