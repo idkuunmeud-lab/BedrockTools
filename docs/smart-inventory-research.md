@@ -55,7 +55,7 @@ These mappings are invoked through inventory-screen controls. They are useful re
 - Added nine independent hotbar-slot toggles in the module settings.
 - Added a 36-slot inventory snapshot, including stack identity, count, auxiliary value, and the native 24-byte ItemStackNetIdVariant.
 - Added depletion tracking, matching against main-inventory slots 9-35, a short settle delay, and bounded retry/de-duplication.
-- Added a HUD-mode native request path. It builds a Take transfer action using the native action vtable captured from real Take/Place actions, registers the player's Inventory container, ends the request, and calls the native batch sender.
+- Added a HUD-mode native request path. It builds a Place transfer action using the native action vtable captured from real Take/Place actions, registers the player's Inventory container, ends the request, and calls the native batch sender.
 - The code does not decrement or rewrite local stack counts. The native manager owns prediction, packet submission, and response reconciliation.
 
 ## Exact 1.26.71.1 ARM64 resolution
