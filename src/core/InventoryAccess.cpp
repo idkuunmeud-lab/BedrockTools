@@ -4,12 +4,39 @@
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <dlfcn.h>
 #include <cstring>
 #include <string>
 
 namespace bedrocktools::core {
 namespace {
 using namespace bedrocktools::sdk::offsets::Inventory;
+using GetInventoryFn = const void* (*)(const void*);
+GetInventoryFn getInventory = nullptr;
+
+bool isReadableRange(const void* address, std::size_t length) {
+    if (!address || length == 0) return false;
+    const auto start = reinterpret_cast<std::uintptr_t>(address);
+    if (start > UINTPTR_MAX - length) return false;
+    const auto end = start + length;
+    FILE* maps = std::fopen("/proc/self/maps", "r");
+    if (!maps) return false;
+    char line[1024];
+    bool readable = false;
+    while (std::fgets(line, sizeof(line), maps)) {
+        unsigned long mapStart = 0;
+        unsigned long mapEnd = 0;
+        char permissions[5]{};
+        if (std::sscanf(line, "%lx-%lx %4s", &mapStart, &mapEnd, permissions) != 3) continue;
+        if (permissions[0] == 'r' && start >= mapStart && end <= mapEnd) {
+            readable = true;
+            break;
+        }
+    }
+    std::fclose(maps);
+    return readable;
+}
 
 template<class T>
 T read(const void* object, std::size_t offset) {
@@ -20,10 +47,9 @@ bool inventorySlots(const void* player, std::uintptr_t& begin, std::size_t& size
     begin = 0;
     size = 0;
     if (!player) return false;
-    const void* proxy = read<const void*>(player, PlayerInventory);
-    if (!proxy) return false;
-    const void* inventory = read<const void*>(proxy, PlayerInventoryContainer);
-    if (!inventory) return false;
+    const void* inventory = InventoryAccess::get().container(
+        reinterpret_cast<const sdk::Player*>(player));
+    if (!inventory || !isReadableRange(inventory, FillingContainerItems + sizeof(void*) * 2)) return false;
     begin = read<std::uintptr_t>(inventory, FillingContainerItems);
     const auto end = read<std::uintptr_t>(inventory, FillingContainerItems + sizeof(void*));
     if (!begin && !end) return true;
@@ -31,7 +57,7 @@ bool inventorySlots(const void* player, std::uintptr_t& begin, std::size_t& size
     const auto bytes = end - begin;
     if (bytes % ItemStackSize != 0) return false;
     size = bytes / ItemStackSize;
-    return size <= 64;
+    return size <= 64 && isReadableRange(reinterpret_cast<const void*>(begin), bytes);
 }
 
 std::string stackIdentifier(const void* stack) {
@@ -50,8 +76,12 @@ std::string stackIdentifier(const void* stack) {
 
 const void* InventoryAccess::container(const sdk::Player* player) const {
     if (!player) return nullptr;
+    if (!player) return nullptr;
+    if (getInventory) return getInventory(player);
+    if (!isReadableRange(player, PlayerInventory + sizeof(void*))) return nullptr;
     const void* proxy = read<const void*>(player, PlayerInventory);
-    return proxy ? read<const void*>(proxy, PlayerInventoryContainer) : nullptr;
+    if (!proxy || !isReadableRange(proxy, PlayerInventoryContainer + sizeof(void*))) return nullptr;
+    return read<const void*>(proxy, PlayerInventoryContainer);
 }
 
 InventoryAccess& InventoryAccess::get() {
@@ -60,6 +90,17 @@ InventoryAccess& InventoryAccess::get() {
 }
 
 void InventoryAccess::initialize() {
+    if (!getInventory) {
+        void* library = dlopen("libminecraftpe.so", RTLD_NOW | RTLD_NOLOAD);
+        if (library) {
+            getInventory = reinterpret_cast<GetInventoryFn>(
+                dlsym(library, "_ZNK6Player12getInventoryEv"));
+        }
+        if (!getInventory) {
+            getInventory = reinterpret_cast<GetInventoryFn>(
+                dlsym(RTLD_DEFAULT, "_ZNK6Player12getInventoryEv"));
+        }
+    }
     m_getOffhandSlot = reinterpret_cast<GetOffhandSlotFn>(
         memory::resolve(memory::SignatureId::ActorGetOffhandSlot));
 }
