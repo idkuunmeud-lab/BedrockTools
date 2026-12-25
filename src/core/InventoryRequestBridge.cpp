@@ -73,6 +73,7 @@ struct MapRange {
     bool writable = false;
     bool executable = false;
     bool minecraft = false;
+    bool anonymous = false;
 };
 
 struct NativeFunctions {
@@ -177,7 +178,8 @@ std::vector<MapRange> readMaps() {
             permissions[0] == 'r',
             permissions[1] == 'w',
             permissions[2] == 'x',
-            path && std::strstr(path, "libminecraftpe.so")
+            path && std::strstr(path, "libminecraftpe.so"),
+            path == nullptr
         });
     }
     std::fclose(file);
@@ -230,6 +232,7 @@ bool managerLooksValid(std::uintptr_t manager,
 }
 
 void* findManager(const sdk::Player* player, void** expectedVtable) {
+    if (!player || !expectedVtable) return nullptr;
     static std::uintptr_t cachedPlayer = 0;
     static std::uintptr_t cachedManager = 0;
     static auto lastScan = std::chrono::steady_clock::time_point{};
@@ -251,7 +254,8 @@ void* findManager(const sdk::Player* player, void** expectedVtable) {
     std::size_t totalScanned = 0;
     std::uintptr_t found = 0;
     for (const auto& range : ranges) {
-        if (!range.readable || !range.writable || range.end - range.begin < ManagerSize) continue;
+        if (!range.readable || !range.writable || (!range.anonymous && !range.minecraft) ||
+            range.end - range.begin < ManagerSize) continue;
         const auto length = range.end - range.begin;
         if (length > 96 * 1024 * 1024 || totalScanned + length > 256 * 1024 * 1024) continue;
         totalScanned += length;
