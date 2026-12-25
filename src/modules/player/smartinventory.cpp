@@ -58,7 +58,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
             m_pendingRefill[index] = m_lastHotbarItem[index];
             m_lastHotbarItem[index].clear();
             m_attempts[index] = 0;
-            m_lastAttempt[index] = {};
+            m_lastAttempt[index] = now - std::chrono::milliseconds(300);
         }
 
         if (m_pendingRefill[index].empty()) {
