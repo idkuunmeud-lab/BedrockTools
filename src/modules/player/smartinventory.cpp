@@ -20,6 +20,7 @@ SmartInventoryModule::SmartInventoryModule()
 
 void SmartInventoryModule::onInit() {
     bedrocktools::core::InventoryAccess::get().initialize();
+    bedrocktools::core::InventoryRequestBridge::get().initialize();
     bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>(
         [this](auto& event) { observe(event.player); });
 }
