@@ -188,6 +188,10 @@ NativeFunctions& functions() {
             reinterpret_cast<void*>(native.addAction),
             reinterpret_cast<void*>(addRequestActionDetour),
             reinterpret_cast<void**>(&addActionOriginal));
+        if (addActionHook && !addActionOriginal) {
+            bedrocktools::hooks::remove(addActionHook);
+            addActionHook = nullptr;
+        }
     }
 
     return native;
