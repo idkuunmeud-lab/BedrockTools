@@ -47,6 +47,12 @@ std::string stackIdentifier(const void* stack) {
 }
 }
 
+const void* InventoryAccess::container(const sdk::Player* player) const {
+    if (!player) return nullptr;
+    const void* proxy = read<const void*>(player, PlayerInventory);
+    return proxy ? read<const void*>(proxy, PlayerInventoryContainer) : nullptr;
+}
+
 InventoryAccess& InventoryAccess::get() {
     static InventoryAccess access;
     return access;
@@ -67,6 +73,9 @@ bool InventoryAccess::snapshot(
 
     for (std::size_t index = 0; index < PlayerSlotCount; ++index) {
         const void* stack = reinterpret_cast<const void*>(begin + index * ItemStackSize);
+        std::memcpy(slots[index].netIdVariant.data(),
+                    static_cast<const std::byte*>(stack) + ItemStackNetIdVariant,
+                    ItemStackNetIdVariantSize);
         const auto count = read<std::uint8_t>(stack, ItemStackCount);
         if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) continue;
         slots[index].identifier = stackIdentifier(stack);
