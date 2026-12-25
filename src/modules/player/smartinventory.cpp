@@ -42,11 +42,16 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
             m_lastHotbarItem[index].clear();
         }
 
-        if (m_pendingRefill[index].empty()) continue;
+        if (m_pendingRefill[index].empty()) {
+            m_pendingSourceSlot[index] = -1;
+            continue;
+        }
+        m_pendingSourceSlot[index] = -1;
         for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
              source < slots.size(); ++source) {
             if (slots[source].occupied() &&
                 slots[source].identifier == m_pendingRefill[index]) {
+                m_pendingSourceSlot[index] = static_cast<int>(source);
                 break;
             }
         }
@@ -57,6 +62,7 @@ void SmartInventoryModule::onDisable() {
     std::lock_guard lock(m_configMutex);
     for (auto& item : m_lastHotbarItem) item.clear();
     for (auto& item : m_pendingRefill) item.clear();
+    m_pendingSourceSlot.fill(-1);
 }
 
 void SmartInventoryModule::loadConfig(const nlohmann::json& json) {
