@@ -112,13 +112,31 @@ constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 constexpr std::uint8_t ItemStackRequestActionTakeType = 0;
 
+void* openMinecraftLibrary() {
+    if (void* handle = dlopen("libminecraftpe.so", RTLD_NOW | RTLD_NOLOAD)) return handle;
+    FILE* maps = std::fopen("/proc/self/maps", "r");
+    if (!maps) return nullptr;
+    char line[1024];
+    void* handle = nullptr;
+    while (std::fgets(line, sizeof(line), maps)) {
+        const char* path = std::strchr(line, '/');
+        if (!path || !std::strstr(path, "libminecraftpe.so")) continue;
+        std::string fullPath(path);
+        while (!fullPath.empty() && (fullPath.back() == '\\n' || fullPath.back() == '\\r')) fullPath.pop_back();
+        handle = dlopen(fullPath.c_str(), RTLD_NOW | RTLD_NOLOAD);
+        if (handle) break;
+    }
+    std::fclose(maps);
+    return handle;
+}
+
 NativeFunctions& functions() {
     static NativeFunctions native;
     static bool initialized = false;
     if (initialized) return native;
     initialized = true;
 
-    native.library = dlopen("libminecraftpe.so", RTLD_NOW | RTLD_NOLOAD);
+    native.library = openMinecraftLibrary();
     if (!native.library) return native;
 
     native.beginRequest = reinterpret_cast<NativeFunctions::BeginRequest>(
@@ -295,7 +313,7 @@ bool InventoryRequestBridge::refill(
 
     auto* action = static_cast<RawTakeAction*>(::operator new(sizeof(RawTakeAction), std::nothrow));
     if (!action) return false;
-    std::memset(action, 0, sizeof(*action));
+    ::new (action) RawTakeAction{};
     action->vtable = takeVtable;
     action->actionType = ItemStackRequestActionTakeType;
     action->destinationSerialized = 1;
