@@ -28,7 +28,7 @@ constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
 constexpr std::size_t ManagerHandlingResponseOffset = 88;
 constexpr std::size_t ManagerRequestOffset = 96;
 constexpr std::size_t ManagerSize = 136;
-constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
+constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 35;
 constexpr std::uint8_t ItemStackRequestActionPlaceType = 1;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 
