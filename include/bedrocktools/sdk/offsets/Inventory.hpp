@@ -10,6 +10,8 @@ inline constexpr std::size_t ItemStackItemCounter = 0x8;
 inline constexpr std::size_t ItemStackCount = 0x22;
 inline constexpr std::size_t ItemStackValid = 0x23;
 inline constexpr std::size_t FillingContainerItems = 0x140;
+inline constexpr std::size_t ItemStackNetIdVariant = 0x80;
+inline constexpr std::size_t ItemStackNetIdVariantSize = 0x18;
 inline constexpr std::size_t ItemStackSize = 0x98;
 
 }
