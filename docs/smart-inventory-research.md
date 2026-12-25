@@ -50,17 +50,35 @@ These mappings are invoked through inventory-screen controls. They are useful re
 - `QuickLootModule` resolves `ContainerScreenControllerHandleAutoPlace`, but that function requires an active container-screen controller and therefore cannot satisfy closed-inventory refill.
 - Module settings persist through each module's `loadConfig` / `saveConfig`; the mod-menu supports toggle controls through `ConfigSchemaBuilder`.
 
-## Implementation sequence
+## Implemented source work
 
-1. Add independent per-slot configuration and a safe hotbar/inventory snapshot API.
-2. Track the item identity associated with each enabled hotbar slot; detect a transition to empty without confusing temporary player/world teardown with depletion.
-3. Implement the refill as a server-authoritative inventory request using the correct source and destination slot descriptors.
-4. Confirm request construction, slot/container identifiers, request sequencing, and client inventory resynchronization against the exact installed 1.26.71.1 binary before enabling transmission.
-5. Add cooldown/de-duplication and test with inventory open and closed, multiple matching stacks, partial stacks, no replacement, death/respawn, world changes, and multiplayer rejection.
+- Added nine independent hotbar-slot toggles in the module settings.
+- Added a 36-slot inventory snapshot, including stack identity, count, auxiliary value, and the native 24-byte ItemStackNetIdVariant.
+- Added depletion tracking, matching against main-inventory slots 9-35, a short settle delay, and bounded retry/de-duplication.
+- Added a HUD-mode native request path. It builds a Take transfer action using the native action vtable captured from real Take/Place actions, registers the player's Inventory container, ends the request, and calls the native batch sender.
+- The code does not decrement or rewrite local stack counts. The native manager owns prediction, packet submission, and response reconciliation.
+
+## Exact 1.26.71.1 ARM64 resolution
+
+The uploaded Minecraft 1.26.71.1 ARM64 library was disassembled and the following client manager functions were identified and given unique 44-48 byte signatures in `Signatures.cpp`:
+
+- `ItemStackNetManagerClient::_beginRequest`
+- `ItemStackNetManagerClient::_endRequest`
+- `ItemStackNetManagerClient::addContainerToRequest`
+- `ItemStackNetManagerClient::addRequestAction`
+- `ItemStackNetManagerClient::trySendBatch`
+
+The function patterns each matched exactly once in the target library. The manager instance is located by its player reference and verified object/vtable layout. The action vtable is captured by hooking `addRequestAction`, avoiding reliance on stripped dynamic symbols. The manager's `mRequest`, `mRequestBatch`, and response-state offsets were cross-checked against the generated SDK layout.
+
+The request uses `ItemStackRequestScreen::Hud = 1`, `CombinedHotbarAndInventoryContainer = 12`, source/destination slot indices, and the 24-byte network-ID variants copied from the live stacks. The target and source are re-read every tick before submission; the manager performs the authoritative send and synchronization.
+
+## Remaining validation
+
+The ARM64 module compiles and packages successfully. Runtime behavior is not yet verified on-device. The remaining checks are manager discovery, first Take/Place vtable capture, server acceptance of the HUD request, and response reconciliation. Test inventory-open and inventory-closed cases, partial stacks, no replacement, death/respawn, world changes, and multiplayer rejection before treating the feature as production-ready.
 
 ## Safety invariant
 
-Do not send an experimental ItemStackRequest, mutate local ItemStack memory, or advertise the module as working until the request layout and post-request synchronization path are verified for the target build. A malformed request can desynchronize or corrupt the player's inventory state.
+Never mutate local ItemStack counts to simulate a refill. Only the native request manager may submit the transfer and reconcile the authoritative response. If manager discovery, the action vtable, or any required native function is unavailable, the module skips the transfer rather than sending a malformed request.
 
 
 ## Protocol cross-check (1.26.71)
