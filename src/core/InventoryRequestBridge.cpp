@@ -30,18 +30,10 @@ struct NativeRequestId {
 
     NativeRequestId() = default;
     NativeRequestId(const NativeRequestId& other) noexcept {
-        std::memcpy(this, &other, sizeof(*this));
+        std::memcpy(static_cast<void*>(this), static_cast<const void*>(&other), sizeof(*this));
     }
     NativeRequestId(NativeRequestId&& other) noexcept {
-        std::memcpy(this, &other, sizeof(*this));
-    }
-    NativeRequestId& operator=(const NativeRequestId& other) noexcept {
-        if (this != &other) std::memcpy(this, &other, sizeof(*this));
-        return *this;
-    }
-    NativeRequestId& operator=(NativeRequestId&& other) noexcept {
-        if (this != &other) std::memcpy(this, &other, sizeof(*this));
-        return *this;
+        std::memcpy(static_cast<void*>(this), static_cast<const void*>(&other), sizeof(*this));
     }
 };
 static_assert(sizeof(NativeRequestId) == 16);
@@ -90,6 +82,7 @@ struct NativeFunctions {
     using EndRequest = void (*)(void*);
     using SendBatch = void (*)(void*);
     using TakeVtable = void** (*)();
+    using ManagerVtable = void** (*)();
 
     void* library = nullptr;
     BeginRequest beginRequest = nullptr;
@@ -98,6 +91,7 @@ struct NativeFunctions {
     EndRequest endRequest = nullptr;
     SendBatch sendBatch = nullptr;
     TakeVtable takeVtable = nullptr;
+    ManagerVtable managerVtable = nullptr;
 };
 
 constexpr std::size_t ManagerPlayerOffset = 16;
@@ -151,6 +145,8 @@ NativeFunctions& functions() {
         dlsym(native.library, "_ZN25ItemStackNetManagerClient12trySendBatchEv"));
     native.takeVtable = reinterpret_cast<NativeFunctions::TakeVtable>(
         dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
+    native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
+        dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
 
     return native;
 }
@@ -190,8 +186,9 @@ std::vector<MapRange> readMaps() {
 
 bool managerLooksValid(std::uintptr_t manager,
                        const sdk::Player* player,
-                       const std::vector<MapRange>& ranges) {
-    if (!manager || !player) return false;
+                       const std::vector<MapRange>& ranges,
+                       void** expectedVtable) {
+    if (!manager || !player || !expectedVtable) return false;
     const auto objectMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
         return range.readable && range.writable && manager >= range.begin &&
                manager + ManagerSize <= range.end;
@@ -200,7 +197,8 @@ bool managerLooksValid(std::uintptr_t manager,
 
     std::uintptr_t vtable = 0;
     std::memcpy(&vtable, reinterpret_cast<const void*>(manager), sizeof(vtable));
-    if (!inRange(vtable, ranges, false)) return false;
+    if (vtable != reinterpret_cast<std::uintptr_t>(expectedVtable) ||
+        !inRange(vtable, ranges, false)) return false;
 
     const auto map = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
         return range.minecraft && range.readable && !range.writable &&
@@ -231,7 +229,7 @@ bool managerLooksValid(std::uintptr_t manager,
     return owner == reinterpret_cast<std::uintptr_t>(player) && request == 0;
 }
 
-void* findManager(const sdk::Player* player) {
+void* findManager(const sdk::Player* player, void** expectedVtable) {
     static std::uintptr_t cachedPlayer = 0;
     static std::uintptr_t cachedManager = 0;
     static auto lastScan = std::chrono::steady_clock::time_point{};
@@ -240,7 +238,7 @@ void* findManager(const sdk::Player* player) {
     auto ranges = readMaps();
     if (ranges.empty()) return nullptr;
 
-    if (cachedPlayer == playerAddress && managerLooksValid(cachedManager, player, ranges)) {
+    if (cachedPlayer == playerAddress && managerLooksValid(cachedManager, player, ranges, expectedVtable)) {
         return reinterpret_cast<void*>(cachedManager);
     }
     cachedPlayer = playerAddress;
@@ -263,7 +261,7 @@ void* findManager(const sdk::Player* player) {
             std::uintptr_t owner = 0;
             std::memcpy(&owner, reinterpret_cast<const void*>(address + ManagerPlayerOffset), sizeof(owner));
             if (owner != playerAddress) continue;
-            if (!managerLooksValid(address, player, ranges)) continue;
+            if (!managerLooksValid(address, player, ranges, expectedVtable)) continue;
             if (found && found != address) return nullptr;
             found = address;
         }
@@ -302,9 +300,10 @@ bool InventoryRequestBridge::refill(
 
     auto& native = functions();
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
-        !native.endRequest || !native.sendBatch || !native.takeVtable) return false;
+        !native.endRequest || !native.sendBatch || !native.takeVtable || !native.managerVtable) return false;
 
-    void* manager = findManager(player);
+    void** expectedManagerVtable = native.managerVtable ? native.managerVtable() : nullptr;
+    void* manager = findManager(player, expectedManagerVtable);
     const void* inventoryContainer = InventoryAccess::get().container(player);
     if (!manager || !inventoryContainer) return false;
 
