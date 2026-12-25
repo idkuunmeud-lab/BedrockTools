@@ -107,10 +107,7 @@ constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
 constexpr std::size_t ManagerCursorDragOffset = 88;
 constexpr std::size_t ManagerHandlingResponseOffset = 96;
 constexpr std::size_t ManagerRequestOffset = 104;
-constexpr std::size_t ManagerRequestBatchOffset = 112;
 constexpr std::size_t ManagerSize = 144;
-constexpr std::size_t RequestDataActionsOffset = 48;
-constexpr std::size_t ItemStackNetIdVariantOffset = 0x80;
 constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 constexpr std::uint8_t ItemStackRequestActionTakeType = 0;
@@ -177,6 +174,11 @@ bool managerLooksValid(std::uintptr_t manager,
                        const sdk::Player* player,
                        const std::vector<MapRange>& ranges) {
     if (!manager || !player) return false;
+    const auto objectMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
+        return range.readable && range.writable && manager >= range.begin &&
+               manager + ManagerSize <= range.end;
+    });
+    if (objectMap == ranges.end()) return false;
 
     std::uintptr_t vtable = 0;
     std::memcpy(&vtable, reinterpret_cast<const void*>(manager), sizeof(vtable));
