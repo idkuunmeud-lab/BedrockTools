@@ -244,6 +244,11 @@ constexpr std::array<SignatureDefinition, SignatureCount> definitions{{
     SignatureDefinition{SignatureId::BlockIsSolidBlocking, "00 34 40 F9 ? ? ? 17 FD 7B BE A9 ? ? ? F9 FD 03 00 91 F3 03 00 AA ? ? ? 94 ? ? ? 36 E0 03 13 AA ? ? ? 94 ? ? ? 37 60 36 40 F9 08 00 40 F9 08 8D 40 F9 00 01 3F D6"},
     SignatureDefinition{SignatureId::ClientInstanceVtableAddress, "? ? ? ? ? ? ? 91 FC 03 13 AA ? ? ? 91 ? ? ? 91 68 02 00 F9 69 AA 01 A9 ? ? ? 91 ? ? ? 91 69 2A 06 A9"},
     SignatureDefinition{SignatureId::RenderChunkGeometryBuild, "? ? ? A9 ? ? ? F9 ? ? ? A9 ? ? ? A9 FD 03 00 91 F5 03 05 AA F6 03 04 2A F7 03 03 2A F4 03 01 AA F3 03 00 AA ? ? ? ? ? ? ? F9 E0 03 14 AA E1 03 13 AA E2 03 1F 2A"},
+    SignatureDefinition{SignatureId::ItemStackNetManagerBeginRequest, "FF 83 01 D1 FD 7B 03 A9 F6 57 04 A9 F4 4F 05 A9 FD C3 00 91 54 D0 3B D5 F3 03 00 AA 88 16 40 F9 A8 83 1F F8 08 1C 40 F9 09 15 40 F9 69 03 00 B4"},
+    SignatureDefinition{SignatureId::ItemStackNetManagerEndRequest, "FF 03 02 D1 FD 7B 03 A9 F9 23 00 F9 F8 5F 05 A9 F6 57 06 A9 F4 4F 07 A9 FD C3 00 91 56 D0 3B D5 F4 03 00 AA F3 03 00 AA C9 16 40 F9 F5 03 08 AA"},
+    SignatureDefinition{SignatureId::ItemStackNetManagerAddContainerToRequest, "FF 03 02 D1 FD 7B 02 A9 FC 6F 03 A9 FA 67 04 A9 F8 5F 05 A9 F6 57 06 A9 F4 4F 07 A9 FD 83 00 91 56 D0 3B D5 F5 03 02 AA F4 03 01 AA C8 16 40 F9"},
+    SignatureDefinition{SignatureId::ItemStackNetManagerAddRequestAction, "FF 83 03 D1 FD 7B 09 A9 FA 67 0A A9 F8 5F 0B A9 F6 57 0C A9 F4 4F 0D A9 FD 43 02 91 57 D0 3B D5 F3 03 01 AA F4 03 00 AA E8 16 40 F9 A8 83 1F F8"},
+    SignatureDefinition{SignatureId::ItemStackNetManagerTrySendBatch, "FF C3 02 D1 FD 7B 07 A9 F7 43 00 F9 F6 57 09 A9 F4 4F 0A A9 FD C3 01 91 56 D0 3B D5 C8 16 40 F9 A8 83 1F F8 08 34 40 F9 68 0B 00 B4"},
 }};
 
 constexpr std::size_t instructionSize = sizeof(std::uint32_t);
