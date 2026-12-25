@@ -89,3 +89,5 @@ LeviLamina's generated Bedrock client SDK documentation exposes the native type 
 - `PlayerAuthInputPacketPayload` also carries an optional `ItemStackRequestData` pointer and exposes the `PerformItemStackRequest` input flag (enum value 36).
 
 These layouts narrow the native construction problem substantially. They do not by themselves provide a safe constructor path for the polymorphic request ID/action objects, a verified client manager pointer, or the target build's exact ABI offsets. No experimental request is sent until those are resolved.
+
+The native `TypedClientNetId<T, int>` template has a virtual destructor and stores `mRawId`; on ARM64 this places the vptr at offset 0 and the 32-bit raw ID at offset 8, matching the 16-byte typed storage reported for `ItemStackRequestId`. The request ID must still use the game's template vtable and monotonic ID source; writing the raw integer alone is insufficient.
