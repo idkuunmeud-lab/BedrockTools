@@ -3,6 +3,7 @@
 #include "../Module.hpp"
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <mutex>
 #include <string>
 
