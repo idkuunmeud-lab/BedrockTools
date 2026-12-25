@@ -1,6 +1,7 @@
 #include "InventoryRequestBridge.hpp"
 
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -11,6 +12,7 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bedrocktools::core {
@@ -308,7 +310,7 @@ bool InventoryRequestBridge::refill(
                 sizeof(request));
     if (!request) {
         native.endRequest(manager);
-        reinterpret_cast<void (*)(void*, void*)>(takeVtable[1])(action, nullptr);
+        reinterpret_cast<void (*)(void*)>(takeVtable[1])(action);
         return false;
     }
 
