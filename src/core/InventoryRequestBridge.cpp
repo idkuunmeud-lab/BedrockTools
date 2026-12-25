@@ -145,30 +145,44 @@ void* openMinecraftLibrary() {
 NativeFunctions& functions() {
     static NativeFunctions native;
     static bool initialized = false;
-    if (initialized) return native;
-    initialized = true;
+    if (!initialized) {
+        native.library = openMinecraftLibrary();
+        if (!native.library) return native;
 
-    native.library = openMinecraftLibrary();
-    if (!native.library) return native;
-
-    native.beginRequest = reinterpret_cast<NativeFunctions::BeginRequest>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient13_beginRequestE22ItemStackRequestScreen"));
-    native.addContainer = reinterpret_cast<NativeFunctions::AddContainer>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient21addContainerToRequestE18ItemStackRequestIdP9Container"));
-    native.addAction = reinterpret_cast<NativeFunctions::AddAction>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient16addRequestActionESt10unique_ptrI22ItemStackRequestActionSt14default_deleteIS1_EE"));
-    native.endRequest = reinterpret_cast<NativeFunctions::EndRequest>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient11_endRequestEv"));
-    native.sendBatch = reinterpret_cast<NativeFunctions::SendBatch>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient12trySendBatchEv"));
-    native.takeVtable = reinterpret_cast<NativeFunctions::TakeVtable>(
-        dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
-    native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
-        dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
-
-    if (native.takeVtable) {
-        if (void** table = native.takeVtable()) transferActionVtable.store(table, std::memory_order_release);
+        native.beginRequest = reinterpret_cast<NativeFunctions::BeginRequest>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient13_beginRequestE22ItemStackRequestScreen"));
+        native.addContainer = reinterpret_cast<NativeFunctions::AddContainer>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient21addContainerToRequestE18ItemStackRequestIdP9Container"));
+        native.addAction = reinterpret_cast<NativeFunctions::AddAction>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient16addRequestActionESt10unique_ptrI22ItemStackRequestActionSt14default_deleteIS1_EE"));
+        native.endRequest = reinterpret_cast<NativeFunctions::EndRequest>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient11_endRequestEv"));
+        native.sendBatch = reinterpret_cast<NativeFunctions::SendBatch>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient12trySendBatchEv"));
+        native.takeVtable = reinterpret_cast<NativeFunctions::TakeVtable>(
+            dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
+        native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
+            dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
+        initialized = true;
     }
+
+    if (!transferActionVtable.load(std::memory_order_acquire)) {
+        if (native.takeVtable) {
+            if (void** table = native.takeVtable()) {
+                transferActionVtable.store(table, std::memory_order_release);
+            }
+        }
+        if (!transferActionVtable.load(std::memory_order_acquire)) {
+            void* table = dlsym(native.library, "_ZTV26ItemStackRequestActionTake");
+            if (!table) table = dlsym(native.library, "_ZTV27ItemStackRequestActionPlace");
+            if (table) {
+                auto** addressPoint = reinterpret_cast<void**>(
+                    reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
+                transferActionVtable.store(addressPoint, std::memory_order_release);
+            }
+        }
+    }
+
     if (native.addAction && !addActionHook) {
         addActionHook = bedrocktools::hooks::install(
             reinterpret_cast<void*>(native.addAction),
