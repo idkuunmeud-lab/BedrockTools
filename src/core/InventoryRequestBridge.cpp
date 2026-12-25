@@ -1,8 +1,10 @@
 #include "InventoryRequestBridge.hpp"
+#include "core/memory/Hooks.hpp"
 
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -95,6 +97,21 @@ struct NativeFunctions {
     ManagerVtable managerVtable = nullptr;
 };
 
+std::atomic<void**> transferActionVtable{nullptr};
+NativeFunctions::AddAction addActionOriginal = nullptr;
+bedrocktools::hooks::Handle addActionHook = nullptr;
+
+void addRequestActionDetour(void* manager, std::unique_ptr<ItemStackRequestAction> action) {
+    if (action) {
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(action.get());
+        if (bytes[8] <= 1) {
+            auto** vtable = *reinterpret_cast<void***>(action.get());
+            if (vtable) transferActionVtable.store(vtable, std::memory_order_release);
+        }
+    }
+    if (addActionOriginal) addActionOriginal(manager, std::move(action));
+}
+
 constexpr std::size_t ManagerPlayerOffset = 16;
 constexpr std::size_t ManagerEnabledOffset = 8;
 constexpr std::size_t ManagerClientOffset = 9;
@@ -148,6 +165,16 @@ NativeFunctions& functions() {
         dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
     native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
         dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
+
+    if (native.takeVtable) {
+        if (void** table = native.takeVtable()) transferActionVtable.store(table, std::memory_order_release);
+    }
+    if (native.addAction && !addActionHook) {
+        addActionHook = bedrocktools::hooks::install(
+            reinterpret_cast<void*>(native.addAction),
+            reinterpret_cast<void*>(addRequestActionDetour),
+            reinterpret_cast<void**>(&addActionOriginal));
+    }
 
     return native;
 }
@@ -289,6 +316,10 @@ void fillSlotInfo(RawSlotInfo& output,
 InventoryRequestBridge& InventoryRequestBridge::get() {
     static InventoryRequestBridge bridge;
     return bridge;
+}
+
+void InventoryRequestBridge::initialize() {
+    (void)functions();
 }
 
 bool InventoryRequestBridge::refill(
