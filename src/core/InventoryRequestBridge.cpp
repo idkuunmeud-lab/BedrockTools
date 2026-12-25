@@ -1,10 +1,8 @@
 #include "InventoryRequestBridge.hpp"
-#include "core/memory/Hooks.hpp"
 
 #include <bedrocktools/sdk/offsets/Inventory.hpp>
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -84,7 +82,6 @@ struct NativeFunctions {
     using AddAction = void (*)(void*, std::unique_ptr<ItemStackRequestAction>);
     using EndRequest = void (*)(void*);
     using SendBatch = void (*)(void*);
-    using TakeVtable = void** (*)();
     using ManagerVtable = void** (*)();
     using TransferBaseVtable = void** (*)();
 
@@ -94,29 +91,11 @@ struct NativeFunctions {
     AddAction addAction = nullptr;
     EndRequest endRequest = nullptr;
     SendBatch sendBatch = nullptr;
-    TakeVtable takeVtable = nullptr;
     ManagerVtable managerVtable = nullptr;
     TransferBaseVtable transferBaseVtable = nullptr;
 };
 
-std::atomic<void**> takeActionVtable{nullptr};
-std::atomic<void**> placeActionVtable{nullptr};
-NativeFunctions::AddAction addActionOriginal = nullptr;
-bedrocktools::hooks::Handle addActionHook = nullptr;
-
-void addRequestActionDetour(void* manager, std::unique_ptr<ItemStackRequestAction> action) {
-    if (action) {
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(action.get());
-        const auto type = bytes[8];
-        auto** vtable = *reinterpret_cast<void***>(action.get());
-        if (vtable && type == ItemStackRequestActionTakeType) {
-            takeActionVtable.store(vtable, std::memory_order_release);
-        } else if (vtable && type == 1) {
-            placeActionVtable.store(vtable, std::memory_order_release);
-        }
-    }
-    if (addActionOriginal) addActionOriginal(manager, std::move(action));
-}
+void** transferActionVtable = nullptr;
 
 constexpr std::size_t ManagerPlayerOffset = 16;
 constexpr std::size_t ManagerEnabledOffset = 8;
@@ -165,8 +144,6 @@ NativeFunctions& functions() {
             dlsym(native.library, "_ZN25ItemStackNetManagerClient11_endRequestEv"));
         native.sendBatch = reinterpret_cast<NativeFunctions::SendBatch>(
             dlsym(native.library, "_ZN25ItemStackNetManagerClient12trySendBatchEv"));
-        native.takeVtable = reinterpret_cast<NativeFunctions::TakeVtable>(
-            dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
         native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
             dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
         native.transferBaseVtable = reinterpret_cast<NativeFunctions::TransferBaseVtable>(
@@ -174,39 +151,14 @@ NativeFunctions& functions() {
         initialized = true;
     }
 
-    if (!takeActionVtable.load(std::memory_order_acquire) && native.transferBaseVtable) {
-        if (void** table = native.transferBaseVtable()) {
-            takeActionVtable.store(table, std::memory_order_release);
-        }
+    if (!transferActionVtable && native.transferBaseVtable) {
+        transferActionVtable = native.transferBaseVtable();
     }
-    if (!takeActionVtable.load(std::memory_order_acquire) && native.takeVtable) {
-        if (void** table = native.takeVtable()) takeActionVtable.store(table, std::memory_order_release);
-    }
-    if (!takeActionVtable.load(std::memory_order_acquire)) {
-        void* table = dlsym(native.library, "_ZTV26ItemStackRequestActionTake");
+    if (!transferActionVtable) {
+        void* table = dlsym(native.library, "_ZTV34ItemStackRequestActionTransferBase");
         if (table) {
-            auto** addressPoint = reinterpret_cast<void**>(
+            transferActionVtable = reinterpret_cast<void**>(
                 reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
-            takeActionVtable.store(addressPoint, std::memory_order_release);
-        }
-    }
-    if (!placeActionVtable.load(std::memory_order_acquire)) {
-        void* table = dlsym(native.library, "_ZTV27ItemStackRequestActionPlace");
-        if (table) {
-            auto** addressPoint = reinterpret_cast<void**>(
-                reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
-            placeActionVtable.store(addressPoint, std::memory_order_release);
-        }
-    }
-
-    if (native.addAction && !addActionHook) {
-        addActionHook = bedrocktools::hooks::install(
-            reinterpret_cast<void*>(native.addAction),
-            reinterpret_cast<void*>(addRequestActionDetour),
-            reinterpret_cast<void**>(&addActionOriginal));
-        if (addActionHook && !addActionOriginal) {
-            bedrocktools::hooks::remove(addActionHook);
-            addActionHook = nullptr;
         }
     }
 
