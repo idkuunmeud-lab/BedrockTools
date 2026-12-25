@@ -70,7 +70,7 @@ The uploaded Minecraft 1.26.71.1 ARM64 library was disassembled and the followin
 
 The function patterns each matched exactly once in the target library. The manager instance is located by its player reference and verified object/vtable layout. The action vtable is captured by hooking `addRequestAction`, avoiding reliance on stripped dynamic symbols. The manager's `mRequest`, `mRequestBatch`, and response-state offsets were cross-checked against the generated SDK layout.
 
-The request uses `ItemStackRequestScreen::Hud = 1`, `CombinedHotbarAndInventoryContainer = 12`, source/destination slot indices, and the 24-byte network-ID variants copied from the live stacks. The target and source are re-read every tick before submission; the manager performs the authoritative send and synchronization.
+The request uses `ItemStackRequestScreen::Hud = 1`, `CombinedHotbarAndInventoryContainer = 35` (native enum value in the uploaded 1.26.71.1 binary), source/destination slot indices, and the 24-byte network-ID variants copied from the live stacks. The target and source are re-read every tick before submission; the manager performs the authoritative send and synchronization.
 
 ## Remaining validation
 
