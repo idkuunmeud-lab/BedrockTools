@@ -32,6 +32,19 @@ bool inventorySlots(const void* player, std::uintptr_t& begin, std::size_t& size
     size = bytes / ItemStackSize;
     return size <= 64;
 }
+
+std::string stackIdentifier(const void* stack) {
+    if (!stack || !read<std::uint8_t>(stack, ItemStackValid) ||
+        read<std::uint8_t>(stack, ItemStackCount) == 0) return {};
+    const void* counter = read<const void*>(stack, ItemStackItemCounter);
+    const void* item = counter ? read<const void*>(counter, 0) : nullptr;
+    if (!item) return {};
+    const auto address = memory::resolve(memory::SignatureId::ItemGetDescriptionId);
+    if (!address) return {};
+    using GetDescriptionIdFn = const std::string& (*)(const void*);
+    const auto& identifier = reinterpret_cast<GetDescriptionIdFn>(address)(item);
+    return identifier.size() <= 128 ? identifier : std::string{};
+}
 }
 
 InventoryAccess& InventoryAccess::get() {
@@ -42,6 +55,24 @@ InventoryAccess& InventoryAccess::get() {
 void InventoryAccess::initialize() {
     m_getOffhandSlot = reinterpret_cast<GetOffhandSlotFn>(
         memory::resolve(memory::SignatureId::ActorGetOffhandSlot));
+}
+
+bool InventoryAccess::snapshot(
+    const sdk::Player* player,
+    std::array<InventorySlotSnapshot, PlayerSlotCount>& slots) const {
+    for (auto& slot : slots) slot = {};
+    std::uintptr_t begin = 0;
+    std::size_t size = 0;
+    if (!inventorySlots(player, begin, size) || !begin || size < PlayerSlotCount) return false;
+
+    for (std::size_t index = 0; index < PlayerSlotCount; ++index) {
+        const void* stack = reinterpret_cast<const void*>(begin + index * ItemStackSize);
+        const auto count = read<std::uint8_t>(stack, ItemStackCount);
+        if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) continue;
+        slots[index].identifier = stackIdentifier(stack);
+        slots[index].count = slots[index].identifier.empty() ? 0 : count;
+    }
+    return true;
 }
 
 int InventoryAccess::countItems(const sdk::Player* player, std::string_view identifierPart) const {
@@ -67,14 +98,8 @@ int InventoryAccess::countStack(const void* stack, std::string_view identifierPa
     if (!stack || identifierPart.empty() || !read<std::uint8_t>(stack, ItemStackValid)) return 0;
     const auto count = read<std::uint8_t>(stack, ItemStackCount);
     if (count == 0) return 0;
-    const void* counter = read<const void*>(stack, ItemStackItemCounter);
-    const void* item = counter ? read<const void*>(counter, 0) : nullptr;
-    if (!item) return 0;
-    const auto address = memory::resolve(memory::SignatureId::ItemGetDescriptionId);
-    if (!address) return 0;
-    using GetDescriptionIdFn = const std::string& (*)(const void*);
-    const auto& identifier = reinterpret_cast<GetDescriptionIdFn>(address)(item);
-    return identifier.size() <= 128 && identifier.find(identifierPart) != std::string::npos ? count : 0;
+    const auto identifier = stackIdentifier(stack);
+    return identifier.find(identifierPart) != std::string::npos ? count : 0;
 }
 
 }
