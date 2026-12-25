@@ -86,6 +86,7 @@ struct NativeFunctions {
     using SendBatch = void (*)(void*);
     using TakeVtable = void** (*)();
     using ManagerVtable = void** (*)();
+    using TransferBaseVtable = void** (*)();
 
     void* library = nullptr;
     BeginRequest beginRequest = nullptr;
@@ -95,6 +96,7 @@ struct NativeFunctions {
     SendBatch sendBatch = nullptr;
     TakeVtable takeVtable = nullptr;
     ManagerVtable managerVtable = nullptr;
+    TransferBaseVtable transferBaseVtable = nullptr;
 };
 
 std::atomic<void**> takeActionVtable{nullptr};
@@ -167,9 +169,16 @@ NativeFunctions& functions() {
             dlsym(native.library, "_ZN26ItemStackRequestActionTake8$vftableEv"));
         native.managerVtable = reinterpret_cast<NativeFunctions::ManagerVtable>(
             dlsym(native.library, "_ZN25ItemStackNetManagerClient8$vftableEv"));
+        native.transferBaseVtable = reinterpret_cast<NativeFunctions::TransferBaseVtable>(
+            dlsym(native.library, "_ZN34ItemStackRequestActionTransferBase8$vftableEv"));
         initialized = true;
     }
 
+    if (!takeActionVtable.load(std::memory_order_acquire) && native.transferBaseVtable) {
+        if (void** table = native.transferBaseVtable()) {
+            takeActionVtable.store(table, std::memory_order_release);
+        }
+    }
     if (!takeActionVtable.load(std::memory_order_acquire) && native.takeVtable) {
         if (void** table = native.takeVtable()) takeActionVtable.store(table, std::memory_order_release);
     }
@@ -359,7 +368,7 @@ bool InventoryRequestBridge::refill(
 
     auto& native = functions();
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
-        !native.endRequest || !native.sendBatch || !native.takeVtable || !native.managerVtable) return false;
+        !native.endRequest || !native.sendBatch || !native.managerVtable) return false;
 
     void** expectedManagerVtable = native.managerVtable ? native.managerVtable() : nullptr;
     void* manager = findManager(player, expectedManagerVtable);
