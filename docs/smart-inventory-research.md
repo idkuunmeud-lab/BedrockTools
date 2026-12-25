@@ -72,3 +72,20 @@ References:
 - https://mojang.github.io/bedrock-protocol-docs/1.26.70/packets/item-stack-request-packet/
 
 Current source work adds a nine-slot settings panel and a read-only 36-slot snapshot path. The module detects depleted configured slots and records a matching main-inventory source slot. It does not yet submit transfer requests.
+
+
+## Native request object layout cross-check
+
+LeviLamina's generated Bedrock client SDK documentation exposes the native type layouts:
+
+- `ItemStackRequestPacketPayload::mRequests` is a 24-byte `std::vector<ItemStackRequestPacketData::RequestData>`.
+- `RequestData` contains a 16-byte polymorphic `ItemStackRequestId`, a 24-byte action vector, a 24-byte string-filter vector, and a 4-byte text-filter origin.
+- `TypedClientNetId` has a vptr and a raw ID member; request IDs must be initialized as native objects, not written as a bare integer.
+- `ItemStackRequestSlotInfo` contains a 12-byte `FullContainerName`, a slot byte, and a 24-byte `ItemStackNetIdVariant`.
+- `FullContainerName` contains the container enum and an optional 32-bit dynamic ID.
+- `ItemStackNetIdVariant` is a 24-byte variant of server net ID, client request ID, and legacy request ID. Its default constructor selects server net ID zero.
+- `TakeActionData` contains amount, source slot info, and destination slot info; its cereal representation uses the same fields.
+- `ItemStackRequestActionTake` is a polymorphic native action class with amount/source/destination fields.
+- `PlayerAuthInputPacketPayload` also carries an optional `ItemStackRequestData` pointer and exposes the `PerformItemStackRequest` input flag (enum value 36).
+
+These layouts narrow the native construction problem substantially. They do not by themselves provide a safe constructor path for the polymorphic request ID/action objects, a verified client manager pointer, or the target build's exact ABI offsets. No experimental request is sent until those are resolved.
