@@ -108,3 +108,6 @@ The generated native client SDK exposes a direct request lifecycle on `ItemStack
 - `handleItemStackResponse(responses)`
 
 The manager owns the pending request and response-prediction state. This is the correct path to reuse rather than constructing packet 147 independently. The manager's owning pointer/location in the target client's object graph is not yet mapped for the 1.26.71.1 binary; the sparse-container listener stores a reference to it, and the manager owns persistent player predictive-container records. That pointer resolution and the native Take-action construction remain the next reverse-engineering targets.
+
+
+The native request scope explicitly distinguishes `ItemStackRequestScreen::Top = 0` and `ItemStackRequestScreen::Hud = 1`. This confirms the client manager has a HUD request mode separate from the inventory/top screen, so the supported client request pipeline is not inherently limited to an open inventory UI. The remaining work is resolving the manager instance and invoking its request lifecycle safely from the tick module, then validating that the player-owned predictive container is available in HUD mode.
