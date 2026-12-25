@@ -85,7 +85,7 @@ struct NativeFunctions {
     using AddContainer = void (*)(void*, NativeRequestId, void*);
     using AddAction = void (*)(void*, std::unique_ptr<ItemStackRequestAction>);
     using EndRequest = void (*)(void*);
-    using SendBatch = bool (*)(void*);
+    using SendBatch = void (*)(void*);
 
     BeginRequest beginRequest = nullptr;
     AddContainer addContainer = nullptr;
