@@ -21,5 +21,6 @@ private:
     std::array<bool, 9> m_slotEnabled{};
     std::array<std::string, 9> m_lastHotbarItem{};
     std::array<std::string, 9> m_pendingRefill{};
+    std::array<int, 9> m_pendingSourceSlot{};
     std::mutex m_configMutex;
 };
