@@ -76,6 +76,7 @@ bool InventoryAccess::snapshot(
         std::memcpy(slots[index].netIdVariant.data(),
                     static_cast<const std::byte*>(stack) + ItemStackNetIdVariant,
                     ItemStackNetIdVariantSize);
+        slots[index].auxValue = read<std::int16_t>(stack, ItemStackAuxValue);
         const auto count = read<std::uint8_t>(stack, ItemStackCount);
         if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) continue;
         slots[index].identifier = stackIdentifier(stack);
