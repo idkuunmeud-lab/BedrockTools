@@ -14,6 +14,7 @@ namespace bedrocktools::core {
 struct InventorySlotSnapshot {
     std::string identifier;
     std::uint8_t count = 0;
+    std::int16_t auxValue = 0;
     std::array<std::uint8_t, 24> netIdVariant{};
     bool occupied() const noexcept { return count != 0 && !identifier.empty(); }
 };
