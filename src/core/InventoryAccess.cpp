@@ -76,7 +76,6 @@ std::string stackIdentifier(const void* stack) {
 
 const void* InventoryAccess::container(const sdk::Player* player) const {
     if (!player) return nullptr;
-    if (!player) return nullptr;
     if (getInventory) return getInventory(player);
     if (!isReadableRange(player, PlayerInventory + sizeof(void*))) return nullptr;
     const void* proxy = read<const void*>(player, PlayerInventory);
