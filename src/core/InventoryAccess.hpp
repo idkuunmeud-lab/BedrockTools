@@ -1,17 +1,32 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace bedrocktools::sdk { class Player; }
 
 namespace bedrocktools::core {
 
+struct InventorySlotSnapshot {
+    std::string identifier;
+    std::uint8_t count = 0;
+    bool occupied() const noexcept { return count != 0 && !identifier.empty(); }
+};
+
 class InventoryAccess {
 public:
+    static constexpr std::size_t HotbarSlotCount = 9;
+    static constexpr std::size_t MainInventorySlotCount = 27;
+    static constexpr std::size_t PlayerSlotCount = HotbarSlotCount + MainInventorySlotCount;
+
     static InventoryAccess& get();
     void initialize();
     int countItems(const sdk::Player* player, std::string_view identifierPart) const;
     int countStack(const void* stack, std::string_view identifierPart) const;
+    bool snapshot(const sdk::Player* player,
+                  std::array<InventorySlotSnapshot, PlayerSlotCount>& slots) const;
 
 private:
     using GetOffhandSlotFn = const void* (*)(const void*);
