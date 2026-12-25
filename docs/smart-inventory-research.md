@@ -91,3 +91,20 @@ LeviLamina's generated Bedrock client SDK documentation exposes the native type 
 These layouts narrow the native construction problem substantially. They do not by themselves provide a safe constructor path for the polymorphic request ID/action objects, a verified client manager pointer, or the target build's exact ABI offsets. No experimental request is sent until those are resolved.
 
 The native `TypedClientNetId<T, int>` template has a virtual destructor and stores `mRawId`; on ARM64 this places the vptr at offset 0 and the 32-bit raw ID at offset 8, matching the 16-byte typed storage reported for `ItemStackRequestId`. The request ID must still use the game's template vtable and monotonic ID source; writing the raw integer alone is insufficient.
+
+
+## Client-side request manager API
+
+The generated native client SDK exposes a direct request lifecycle on `ItemStackNetManagerClient`:
+
+- `getRequestId()`
+- `_beginRequest(ItemStackRequestScreen)`
+- `addRequestAction(std::unique_ptr<ItemStackRequestAction>)`
+- `_endTakeRequest()`
+- `addContainerToRequest(requestId, container)`
+- `cacheHistoricPrediction(container, requestId, slot, item)`
+- `cacheZeroedOutItem(container, requestId, slot, item)`
+- `trySendBatch()`
+- `handleItemStackResponse(responses)`
+
+The manager owns the pending request and response-prediction state. This is the correct path to reuse rather than constructing packet 147 independently. The manager's owning pointer/location in the target client's object graph is not yet mapped for the 1.26.71.1 binary; the sparse-container listener stores a reference to it, and the manager owns persistent player predictive-container records. That pointer resolution and the native Take-action construction remain the next reverse-engineering targets.
