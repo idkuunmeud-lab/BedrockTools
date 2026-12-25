@@ -251,7 +251,7 @@ void* findManager(const sdk::Player* player) {
         if (!range.readable || !range.writable || (!range.anonymous && !range.minecraft) ||
             range.end - range.begin < ManagerSize) continue;
         const auto length = range.end - range.begin;
-        if (length > 96 * 1024 * 1024 || totalScanned + length > 256 * 1024 * 1024) continue;
+        if (length > 256 * 1024 * 1024 || totalScanned + length > 256 * 1024 * 1024) continue;
         totalScanned += length;
 
         for (std::uintptr_t address = (range.begin + 7) & ~std::uintptr_t{7};
