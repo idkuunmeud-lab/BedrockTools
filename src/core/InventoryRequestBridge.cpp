@@ -97,16 +97,20 @@ struct NativeFunctions {
     ManagerVtable managerVtable = nullptr;
 };
 
-std::atomic<void**> transferActionVtable{nullptr};
+std::atomic<void**> takeActionVtable{nullptr};
+std::atomic<void**> placeActionVtable{nullptr};
 NativeFunctions::AddAction addActionOriginal = nullptr;
 bedrocktools::hooks::Handle addActionHook = nullptr;
 
 void addRequestActionDetour(void* manager, std::unique_ptr<ItemStackRequestAction> action) {
     if (action) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(action.get());
-        if (bytes[8] <= 1) {
-            auto** vtable = *reinterpret_cast<void***>(action.get());
-            if (vtable) transferActionVtable.store(vtable, std::memory_order_release);
+        const auto type = bytes[8];
+        auto** vtable = *reinterpret_cast<void***>(action.get());
+        if (vtable && type == ItemStackRequestActionTakeType) {
+            takeActionVtable.store(vtable, std::memory_order_release);
+        } else if (vtable && type == 1) {
+            placeActionVtable.store(vtable, std::memory_order_release);
         }
     }
     if (addActionOriginal) addActionOriginal(manager, std::move(action));
@@ -166,20 +170,23 @@ NativeFunctions& functions() {
         initialized = true;
     }
 
-    if (!transferActionVtable.load(std::memory_order_acquire)) {
-        if (native.takeVtable) {
-            if (void** table = native.takeVtable()) {
-                transferActionVtable.store(table, std::memory_order_release);
-            }
+    if (!takeActionVtable.load(std::memory_order_acquire) && native.takeVtable) {
+        if (void** table = native.takeVtable()) takeActionVtable.store(table, std::memory_order_release);
+    }
+    if (!takeActionVtable.load(std::memory_order_acquire)) {
+        void* table = dlsym(native.library, "_ZTV26ItemStackRequestActionTake");
+        if (table) {
+            auto** addressPoint = reinterpret_cast<void**>(
+                reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
+            takeActionVtable.store(addressPoint, std::memory_order_release);
         }
-        if (!transferActionVtable.load(std::memory_order_acquire)) {
-            void* table = dlsym(native.library, "_ZTV26ItemStackRequestActionTake");
-            if (!table) table = dlsym(native.library, "_ZTV27ItemStackRequestActionPlace");
-            if (table) {
-                auto** addressPoint = reinterpret_cast<void**>(
-                    reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
-                transferActionVtable.store(addressPoint, std::memory_order_release);
-            }
+    }
+    if (!placeActionVtable.load(std::memory_order_acquire)) {
+        void* table = dlsym(native.library, "_ZTV27ItemStackRequestActionPlace");
+        if (table) {
+            auto** addressPoint = reinterpret_cast<void**>(
+                reinterpret_cast<std::uintptr_t>(table) + sizeof(void*) * 2);
+            placeActionVtable.store(addressPoint, std::memory_order_release);
         }
     }
 
