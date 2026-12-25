@@ -246,6 +246,22 @@ void* findManager(const sdk::Player* player) {
     cachedPlayer = playerAddress;
     cachedManager = 0;
     lastScan = now;
+
+    const auto playerMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
+        return range.readable && range.writable && playerAddress >= range.begin &&
+               playerAddress + 0x2000 <= range.end;
+    });
+    if (playerMap != ranges.end()) {
+        for (std::uintptr_t offset = 0; offset < 0x2000; offset += sizeof(std::uintptr_t)) {
+            std::uintptr_t candidate = 0;
+            std::memcpy(&candidate, reinterpret_cast<const void*>(playerAddress + offset), sizeof(candidate));
+            if (managerLooksValid(candidate, player, ranges)) {
+                cachedManager = candidate;
+                return reinterpret_cast<void*>(cachedManager);
+            }
+        }
+    }
+
     std::size_t totalScanned = 0;
     for (const auto& range : ranges) {
         if (!range.readable || !range.writable || (!range.anonymous && !range.minecraft) ||
