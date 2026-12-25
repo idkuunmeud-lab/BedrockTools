@@ -2,6 +2,7 @@
 
 #include "../Module.hpp"
 #include <array>
+#include <chrono>
 #include <mutex>
 #include <string>
 
@@ -22,5 +23,7 @@ private:
     std::array<std::string, 9> m_lastHotbarItem{};
     std::array<std::string, 9> m_pendingRefill{};
     std::array<int, 9> m_pendingSourceSlot{};
+    std::array<std::uint8_t, 9> m_attempts{};
+    std::array<std::chrono::steady_clock::time_point, 9> m_lastAttempt{};
     std::mutex m_configMutex;
 };
