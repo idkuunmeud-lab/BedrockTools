@@ -11,6 +11,7 @@
 #include "hud/arrowcounter.hpp"
 #include "hud/potcounter.hpp"
 #include "player/quickloot.hpp"
+#include "player/smartinventory.hpp"
 #include "hud/reachcounter.hpp"
 #include "hud/breakindicator.hpp"
 #include "hud/playercoords.hpp"
@@ -111,6 +112,7 @@ void registerAllModules() {
     registry.emplace<ArrowCounterModule>();
     registry.emplace<PotCounterModule>();
     registry.emplace<QuickLootModule>();
+    registry.emplace<SmartInventoryModule>();
     registry.emplace<AutoSprintModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
