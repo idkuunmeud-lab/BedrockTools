@@ -1,0 +1,63 @@
+# Smart Inventory implementation notes
+
+Target: Minecraft Bedrock Android 1.26.71.1, ARM64, LeviLauncher.
+
+## Required behavior
+
+- Configure each of the nine hotbar slots independently.
+- When an enabled hotbar stack reaches zero, locate a compatible stack in the player's main inventory.
+- Refill the original hotbar slot without requiring the inventory screen to be open.
+- Leave the slot empty when no compatible source stack exists.
+- Never change local stack counts optimistically; inventory changes must be accepted and synchronized by the game/server.
+
+## Reference-pack findings
+
+The two user-provided packs are authorized references for this implementation.
+
+### Utility Inventory v1.0.2
+
+Relevant files:
+- `ui/utility_inventory/bindings.json`: defines `hotbar_items` and `inventory_items` collection panels, with nine ordinary hotbar indices (0-8) and main-inventory indices (0-26).
+- `ui/utility_inventory/features.json`: uses those collections for quick-item selection, totem selection, and armor swapping.
+- `ui/utility_inventory/common.json`: shared slot-input and UI interaction patterns.
+- `ui/inventory_screen.json` and `ui/hud_screen.json`: screen integration points.
+
+The pack's controls are UI-driven. Its bindings expose item data to controls; they do not provide a background inventory monitor.
+
+### Quick Container v1.1.0
+
+Relevant files:
+- `ui/quick_container/data_bindings.json`: binds container, hotbar, and inventory item collections.
+- `ui/quick_container/button_mapping.json`: maps user input to native container actions.
+- `ui/quick_container/move_item_column.json`: builds collection-based move controls.
+- `ui/inventory_screen.json` and `ui/inventory_screen_pocket.json`: insert the quick-container controls into inventory screens.
+
+The action names confirmed in the pack include:
+- `button.container_auto_place`
+- `button.container_auto_place_one`
+- `button.container_take_half_place_one`
+- `button.drop_all`
+- `button.drop_one`
+- `button.container_auto_destroy`
+
+These mappings are invoked through inventory-screen controls. They are useful references for action semantics, but are not callable background APIs by themselves.
+
+## Existing BedrockTools integration points
+
+- `LocalPlayerPreTickEvent` is available for per-tick observation before the player tick.
+- `LocalPlayerTickEvent` is already used by Pot Counter.
+- `InventoryAccess` currently scans the player's inventory and offhand to count item identifiers. It does not expose a hotbar-slot lookup or move operation.
+- `QuickLootModule` resolves `ContainerScreenControllerHandleAutoPlace`, but that function requires an active container-screen controller and therefore cannot satisfy closed-inventory refill.
+- Module settings persist through each module's `loadConfig` / `saveConfig`; the mod-menu supports toggle controls through `ConfigSchemaBuilder`.
+
+## Implementation sequence
+
+1. Add independent per-slot configuration and a safe hotbar/inventory snapshot API.
+2. Track the item identity associated with each enabled hotbar slot; detect a transition to empty without confusing temporary player/world teardown with depletion.
+3. Implement the refill as a server-authoritative inventory request using the correct source and destination slot descriptors.
+4. Confirm request construction, slot/container identifiers, request sequencing, and client inventory resynchronization against the exact installed 1.26.71.1 binary before enabling transmission.
+5. Add cooldown/de-duplication and test with inventory open and closed, multiple matching stacks, partial stacks, no replacement, death/respawn, world changes, and multiplayer rejection.
+
+## Safety invariant
+
+Do not send an experimental ItemStackRequest, mutate local ItemStack memory, or advertise the module as working until the request layout and post-request synchronization path are verified for the target build. A malformed request can desynchronize or corrupt the player's inventory state.
