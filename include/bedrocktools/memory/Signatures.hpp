@@ -240,6 +240,11 @@ enum class SignatureId : std::uint16_t {
     BlockIsSolidBlocking,
     ClientInstanceVtableAddress,
     RenderChunkGeometryBuild,
+    ItemStackNetManagerBeginRequest,
+    ItemStackNetManagerEndRequest,
+    ItemStackNetManagerAddContainerToRequest,
+    ItemStackNetManagerAddRequestAction,
+    ItemStackNetManagerTrySendBatch,
     Count
 };
 
