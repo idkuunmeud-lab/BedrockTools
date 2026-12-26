@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, master, aetherpvp/development]
+    branches: [main, master, aetherpvp/development, aetherpvp/smart-inventory]
   pull_request:
   workflow_dispatch:
 
