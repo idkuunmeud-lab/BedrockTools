@@ -1,11 +1,13 @@
 #pragma once
 
 #include "../Module.hpp"
+#include "core/InventoryAccess.hpp"
 #include <array>
 #include <chrono>
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace bedrocktools::sdk { class Player; }
 
@@ -19,12 +21,13 @@ public:
     void saveConfig(nlohmann::json& json) override;
 
 private:
+    using SlotSnapshot = bedrocktools::core::InventorySlotSnapshot;
     void observe(bedrocktools::sdk::Player* player);
-    std::array<bool, 9> m_slotEnabled{};
-    std::array<std::string, 9> m_lastHotbarItem{};
-    std::array<std::string, 9> m_pendingRefill{};
-    std::array<int, 9> m_pendingSourceSlot{};
+    void publishSchema(const std::vector<std::pair<std::string, std::string>>& availableItems);
+
+    std::array<std::string, 9> m_slotItem{};
     std::array<std::uint8_t, 9> m_attempts{};
     std::array<std::chrono::steady_clock::time_point, 9> m_lastAttempt{};
+    std::vector<std::pair<std::string, std::string>> m_schemaItems;
     std::mutex m_configMutex;
 };
