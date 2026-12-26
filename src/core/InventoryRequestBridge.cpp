@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <limits>
 #include <new>
 #include <string>
 #include <utility>
@@ -190,7 +191,10 @@ bool inRange(std::uintptr_t address, const std::vector<MapRange>& ranges, bool r
 
 bool managerLooksValid(std::uintptr_t manager, const sdk::Player* player,
                        const std::vector<MapRange>& ranges) {
-    if (!manager || !player) return false;
+    // Player-memory scans can encounter sentinel values such as UINTPTR_MAX.
+    // Reject addresses whose manager-size check would wrap around.
+    if (!manager || !player ||
+        manager > std::numeric_limits<std::uintptr_t>::max() - ManagerSize) return false;
     const auto objectMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
         return range.readable && range.writable && manager >= range.begin &&
                manager + ManagerSize <= range.end;
@@ -248,8 +252,9 @@ void* findManager(const sdk::Player* player) {
     lastScan = now;
 
     const auto playerMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
-        return range.readable && range.writable && playerAddress >= range.begin &&
-               playerAddress + 0x2000 <= range.end;
+        return range.readable && range.writable &&
+               playerAddress <= std::numeric_limits<std::uintptr_t>::max() - 0x2000 &&
+               playerAddress >= range.begin && playerAddress + 0x2000 <= range.end;
     });
     if (playerMap != ranges.end()) {
         for (std::uintptr_t offset = 0; offset < 0x2000; offset += sizeof(std::uintptr_t)) {
