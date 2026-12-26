@@ -84,11 +84,11 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
                 continue;
             }
 
-            if (m_attempts[index] >= 4) {
-                if (m_lastAttempt[index].time_since_epoch().count() != 0 &&
-                    now - m_lastAttempt[index] < std::chrono::seconds(3)) continue;
-                m_attempts[index] = 0;
-            }
+            // A submitted native request is not proof that the server accepted it.
+            // Never restart retries while this destination remains empty: doing so
+            // can enqueue inventory transfers forever when reconciliation is delayed
+            // or the request is rejected.
+            if (m_attempts[index] >= 2) continue;
             if (m_lastAttempt[index].time_since_epoch().count() != 0 &&
                 now - m_lastAttempt[index] < std::chrono::milliseconds(450)) continue;
 
