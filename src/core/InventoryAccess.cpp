@@ -140,7 +140,11 @@ bool InventoryAccess::offhandSnapshot(const sdk::Player* player, InventorySlotSn
     if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) return true;
 
     slot.identifier = stackIdentifier(stack);
-    slot.count = slot.identifier.empty() ? 0 : count;
+    if (slot.identifier.empty()) {
+        slot = {};
+        return false;
+    }
+    slot.count = count;
     return true;
 }
 
