@@ -34,6 +34,7 @@ constexpr std::uint8_t HotbarContainer = 28;
 constexpr std::uint8_t InventoryContainer = 29;
 constexpr std::uint8_t OffhandContainer = 34;
 constexpr std::uint8_t ItemStackRequestActionPlaceType = 1;
+constexpr std::uint8_t ItemStackRequestActionSwapType = 2;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 
 class ItemStackRequestAction {
@@ -99,6 +100,7 @@ struct NativeFunctions {
 };
 
 std::atomic<void**> transferActionVtable{nullptr};
+std::atomic<void**> swapActionVtable{nullptr};
 NativeFunctions::AddAction addActionOriginal = nullptr;
 bedrocktools::hooks::Handle addActionHook = nullptr;
 
@@ -106,9 +108,11 @@ void addRequestActionDetour(void* manager, std::unique_ptr<ItemStackRequestActio
     if (action) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(action.get());
         const auto type = bytes[8];
-        if (type == ItemStackRequestActionPlaceType) {
-            auto** vtable = *reinterpret_cast<void***>(action.get());
-            if (vtable) transferActionVtable.store(vtable, std::memory_order_release);
+        auto** vtable = *reinterpret_cast<void***>(action.get());
+        if (vtable && type == ItemStackRequestActionPlaceType) {
+            transferActionVtable.store(vtable, std::memory_order_release);
+        } else if (vtable && type == ItemStackRequestActionSwapType) {
+            swapActionVtable.store(vtable, std::memory_order_release);
         }
     }
     if (addActionOriginal) addActionOriginal(manager, std::move(action));
@@ -326,7 +330,10 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
         !native.endRequest || !native.sendBatch) return false;
 
-    void** actionVtable = transferActionVtable.load(std::memory_order_acquire);
+    const bool useSwap = offhand.occupied();
+    void** actionVtable = useSwap
+        ? swapActionVtable.load(std::memory_order_acquire)
+        : transferActionVtable.load(std::memory_order_acquire);
     if (!actionVtable) return false;
 
     const void* inventoryContainer = InventoryAccess::get().container(player);
@@ -367,9 +374,10 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
 bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
                                            std::size_t sourceSlot,
                                            const InventorySlotSnapshot& source,
-                                           const InventorySlotSnapshot& offhand) {
+                                           const InventorySlotSnapshot& offhand,
+                                           bool replaceOffhand) {
     if (!player || sourceSlot >= InventoryAccess::PlayerSlotCount || !source.occupied() ||
-        offhand.occupied()) return false;
+        (offhand.occupied() && !replaceOffhand)) return false;
 
     auto& native = functions();
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
@@ -388,10 +396,10 @@ bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
     if (!action) return false;
     ::new (action) RawPlaceAction{};
     action->vtable = actionVtable;
-    action->actionType = ItemStackRequestActionPlaceType;
+    action->actionType = useSwap ? ItemStackRequestActionSwapType : ItemStackRequestActionPlaceType;
     action->destinationSerialized = 1;
-    action->amountSerialized = 1;
-    action->amount = source.count;
+    action->amountSerialized = useSwap ? 0 : 1;
+    action->amount = useSwap ? 0 : source.count;
     fillSlotInfo(action->source, playerContainerName(sourceSlot), sourceSlot, source);
     fillSlotInfo(action->destination, OffhandContainer, 0, offhand);
 
