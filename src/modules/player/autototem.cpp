@@ -26,12 +26,16 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
     if (!enabled || !player) return;
 
     auto& inventory = bedrocktools::core::InventoryAccess::get();
-    if (!inventory.snapshot(player, m_slots)) return;
+    std::array<bedrocktools::core::InventorySlotSnapshot,
+               bedrocktools::core::InventoryAccess::PlayerSlotCount> slots{};
+    if (!inventory.snapshot(player, slots)) return;
 
     bedrocktools::core::InventorySlotSnapshot offhand;
     if (!inventory.offhandSnapshot(player, offhand)) return;
 
     if (offhand.occupied() && offhand.identifier == TotemIdentifier) {
+        std::lock_guard lock(m_stateMutex);
+        std::lock_guard lock(m_stateMutex);
         m_attempts = 0;
         m_lastAttempt = {};
         return;
@@ -42,34 +46,40 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
         return;
     }
 
-    std::size_t totemSlot = m_slots.size();
-    for (std::size_t index = 0; index < m_slots.size(); ++index) {
-        if (m_slots[index].occupied() && m_slots[index].identifier == TotemIdentifier) {
+    std::size_t totemSlot = slots.size();
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        if (slots[index].occupied() && slots[index].identifier == TotemIdentifier) {
             totemSlot = index;
             break;
         }
     }
 
-    if (totemSlot == m_slots.size()) {
+    if (totemSlot == slots.size()) {
+        std::lock_guard lock(m_stateMutex);
         m_attempts = 0;
         m_lastAttempt = {};
         return;
     }
 
-    if (m_attempts >= MaximumAttempts) return;
-
     const auto now = std::chrono::steady_clock::now();
-    if (m_lastAttempt.time_since_epoch().count() != 0 &&
-        now - m_lastAttempt < RetryInterval) return;
+    {
+        std::lock_guard lock(m_stateMutex);
+        if (m_attempts >= MaximumAttempts) return;
+        if (m_lastAttempt.time_since_epoch().count() != 0 &&
+            now - m_lastAttempt < RetryInterval) return;
+        m_lastAttempt = now;
+    }
 
-    m_lastAttempt = now;
     if (bedrocktools::core::InventoryRequestBridge::get().moveToOffhand(
-            player, totemSlot, m_slots[totemSlot], offhand, m_replaceOffhand.load(std::memory_order_acquire))) {
-        ++m_attempts;
+            player, totemSlot, slots[totemSlot], offhand,
+            m_replaceOffhand.load(std::memory_order_acquire))) {
+        std::lock_guard lock(m_stateMutex);
+        if (m_attempts < MaximumAttempts) ++m_attempts;
     }
 }
 
 void AutoTotemModule::onDisable() {
+    std::lock_guard lock(m_stateMutex);
     m_attempts = 0;
     m_lastAttempt = {};
 }
