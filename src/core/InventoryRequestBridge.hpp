@@ -15,6 +15,10 @@ public:
                 std::size_t sourceSlot,
                 const InventorySlotSnapshot& destination,
                 const InventorySlotSnapshot& source);
+    bool moveToOffhand(const sdk::Player* player,
+                       std::size_t sourceSlot,
+                       const InventorySlotSnapshot& source,
+                       const InventorySlotSnapshot& offhand);
 
 private:
     InventoryRequestBridge() = default;
