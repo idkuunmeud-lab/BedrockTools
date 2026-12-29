@@ -69,6 +69,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
         if (schemaChanged) m_schemaItems = schemaItems;
 
         const auto now = std::chrono::steady_clock::now();
+        std::array<bool, bedrocktools::core::InventoryAccess::PlayerSlotCount> reservedSources{};
         for (std::size_t index = 0; index < m_slotItem.size(); ++index) {
             const auto& selectedItem = m_slotItem[index];
             if (selectedItem.empty() || slots[index].occupied()) {
@@ -82,13 +83,15 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
             if (configuredSource >= static_cast<int>(bedrocktools::core::InventoryAccess::HotbarSlotCount) &&
                 configuredSource < static_cast<int>(slots.size())) {
                 const auto candidate = static_cast<std::size_t>(configuredSource);
-                if (slots[candidate].occupied() && itemKey(slots[candidate]) == selectedItem) {
+                if (!reservedSources[candidate] && slots[candidate].occupied() &&
+                    itemKey(slots[candidate]) == selectedItem) {
                     sourceSlot = candidate;
                 }
             } else {
                 for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
                      source < slots.size(); ++source) {
-                    if (slots[source].occupied() && itemKey(slots[source]) == selectedItem) {
+                    if (!reservedSources[source] && slots[source].occupied() &&
+                        itemKey(slots[source]) == selectedItem) {
                         sourceSlot = source;
                         break;
                     }
@@ -107,6 +110,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
                 now - m_lastAttempt[index] < std::chrono::milliseconds(450)) continue;
 
             if (!enabled) continue;
+            reservedSources[sourceSlot] = true;
             m_lastAttempt[index] = now;
             pending.push_back({index, sourceSlot, slots[index], slots[sourceSlot]});
         }
