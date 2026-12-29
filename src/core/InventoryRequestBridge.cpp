@@ -220,6 +220,32 @@ bool readableRange(std::uintptr_t address, std::size_t size,
     });
 }
 
+bool validRequestId(std::uintptr_t address, const std::vector<MapRange>& ranges) {
+    if (!readableRange(address, sizeof(NativeRequestId), ranges)) return false;
+
+    std::uintptr_t vtable = 0;
+    std::memcpy(&vtable, reinterpret_cast<const void*>(address), sizeof(vtable));
+    constexpr std::uintptr_t VtableBytes = sizeof(void*) * 4;
+    if (!vtable || vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
+
+    const auto vtableMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
+        return range.minecraft && range.readable && !range.writable &&
+               vtable >= range.begin && vtable + VtableBytes <= range.end;
+    });
+    if (vtableMap == ranges.end()) return false;
+
+    const auto* entries = reinterpret_cast<const std::uintptr_t*>(vtable);
+    for (std::size_t index = 0; index < 4; ++index) {
+        if (!inRange(entries[index], ranges, true)) return false;
+        const auto codeMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
+            return range.minecraft && range.executable &&
+                   entries[index] >= range.begin && entries[index] < range.end;
+        });
+        if (codeMap == ranges.end()) return false;
+    }
+    return true;
+}
+
 bool managerLooksValid(std::uintptr_t manager, const sdk::Player* player,
                        const std::vector<MapRange>& ranges) {
     // Player-memory scans can encounter sentinel values such as UINTPTR_MAX.
@@ -380,7 +406,7 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     std::uintptr_t request = 0;
     std::memcpy(&request, reinterpret_cast<const std::uint8_t*>(manager) + ManagerRequestOffset, sizeof(request));
     const auto ranges = readMaps();
-    if (!readableRange(request, sizeof(NativeRequestId), ranges)) {
+    if (!validRequestId(request, ranges)) {
         delete reinterpret_cast<ItemStackRequestAction*>(action);
         return false;
     }
