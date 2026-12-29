@@ -36,7 +36,7 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
         m_lastAttempt = {};
         return;
     }
-    if (offhand.occupied() && !m_replaceOffhand) {
+    if (offhand.occupied() && !m_replaceOffhand.load(std::memory_order_acquire)) {
         m_attempts = 0;
         m_lastAttempt = {};
         return;
@@ -64,7 +64,7 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
 
     m_lastAttempt = now;
     if (bedrocktools::core::InventoryRequestBridge::get().moveToOffhand(
-            player, totemSlot, m_slots[totemSlot], offhand, m_replaceOffhand)) {
+            player, totemSlot, m_slots[totemSlot], offhand, m_replaceOffhand.load(std::memory_order_acquire))) {
         ++m_attempts;
     }
 }
@@ -86,7 +86,7 @@ void AutoTotemModule::onMenuRegistered() {
     replace.category = "general";
     replace.type = ConfigControlTypeV2::Toggle;
     replace.defaultValue = "true";
-    replace.currentValue = m_replaceOffhand ? "true" : "false";
+    replace.currentValue = m_replaceOffhand.load(std::memory_order_acquire) ? "true" : "false";
     replace.hasCurrentValue = true;
     schema.node(std::move(replace));
     setConfigSchemaJson(moduleId, schema.toJson());
@@ -95,25 +95,23 @@ void AutoTotemModule::onMenuRegistered() {
 bool AutoTotemModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
     if (key != "replaceOffhand") return false;
     if (value == "true" || value == "1") {
-        m_replaceOffhand = true;
+        m_replaceOffhand.store(true, std::memory_order_release);
     } else if (value == "false" || value == "0") {
-        m_replaceOffhand = false;
+        m_replaceOffhand.store(false, std::memory_order_release);
     } else {
         return false;
     }
-    m_attempts = 0;
-    m_lastAttempt = {};
     return true;
 }
 
 void AutoTotemModule::loadConfig(const nlohmann::json& json) {
     Module::loadConfig(json);
     if (json.contains("replaceOffhand") && json["replaceOffhand"].is_boolean()) {
-        m_replaceOffhand = json["replaceOffhand"].get<bool>();
+        m_replaceOffhand.store(json["replaceOffhand"].get<bool>(), std::memory_order_release);
     }
 }
 
 void AutoTotemModule::saveConfig(nlohmann::json& json) {
     Module::saveConfig(json);
-    json["replaceOffhand"] = m_replaceOffhand;
+    json["replaceOffhand"] = m_replaceOffhand.load(std::memory_order_acquire);
 }
