@@ -76,8 +76,9 @@ std::string stackIdentifier(const void* stack) {
     }
 
     const void* counter = read<const void*>(stack, ItemStackItemCounter);
-    const void* item = counter ? read<const void*>(counter, 0) : nullptr;
-    if (!item) return {};
+    if (!counter || !isReadableRange(counter, sizeof(void*))) return {};
+    const void* item = read<const void*>(counter, 0);
+    if (!item || !isReadableRange(item, sizeof(void*))) return {};
     const auto address = memory::resolve(memory::SignatureId::ItemGetDescriptionId);
     if (!address) return {};
     using GetDescriptionIdFn = const std::string& (*)(const void*);
