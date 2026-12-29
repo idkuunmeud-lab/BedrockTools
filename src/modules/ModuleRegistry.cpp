@@ -48,7 +48,6 @@
 #include "visual/shulkerpreview.hpp"
 #include "visual/connectedglass.hpp"
 #include "player/skinstealer.hpp"
-#include "player/autogg.hpp"
 #include "misc/hiveutils.hpp"
 #include "visual/swingmodifier.hpp"
 
@@ -139,7 +138,6 @@ void registerAllModules() {
     registry.emplace<CinematicCameraModule>();
     registry.emplace<BreadcrumbsModule>();
     registry.emplace<SkinStealerModule>();
-    registry.emplace<AutoGG>();
     registry.emplace<HiveUtilsModule>();
     registry.emplace<LightOverlayModule>();
     registry.emplace<ShulkerPreviewModule>();
