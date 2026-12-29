@@ -238,7 +238,7 @@ bool validRequestId(std::uintptr_t address, const std::vector<MapRange>& ranges)
         vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
 
     const auto vtableMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
-        return range.minecraft && range.readable && !range.writable &&
+        return range.readable && !range.writable &&
                vtable >= range.begin && vtable + VtableBytes <= range.end;
     });
     if (vtableMap == ranges.end()) return false;
@@ -247,7 +247,7 @@ bool validRequestId(std::uintptr_t address, const std::vector<MapRange>& ranges)
     for (std::size_t index = 0; index < 4; ++index) {
         if (!inRange(entries[index], ranges, true)) return false;
         const auto codeMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
-            return range.minecraft && range.executable &&
+            return range.executable &&
                    entries[index] >= range.begin && entries[index] < range.end;
         });
         if (codeMap == ranges.end()) return false;
