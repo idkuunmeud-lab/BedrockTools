@@ -227,13 +227,15 @@ bool readableRange(std::uintptr_t address, std::size_t size,
 }
 
 bool validRequestId(std::uintptr_t address, const std::vector<MapRange>& ranges) {
-    if (!readableRange(address, sizeof(NativeRequestId), ranges)) return false;
+    if (address % alignof(void*) != 0 ||
+        !readableRange(address, sizeof(NativeRequestId), ranges)) return false;
 
     std::uintptr_t vtable = 0;
     std::memcpy(&vtable, reinterpret_cast<const void*>(address), sizeof(vtable));
     // TypedClientNetId has a virtual destructor and two clientInit overloads.
     constexpr std::uintptr_t VtableBytes = sizeof(void*) * 4;
-    if (!vtable || vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
+    if (!vtable || vtable % alignof(void*) != 0 ||
+        vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
 
     const auto vtableMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
         return range.minecraft && range.readable && !range.writable &&
