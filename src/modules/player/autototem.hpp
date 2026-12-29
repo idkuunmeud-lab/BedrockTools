@@ -13,6 +13,10 @@ public:
     AutoTotemModule();
     void onInit() override;
     void onDisable() override;
+    void onMenuRegistered() override;
+    bool onMenuConfigChanged(std::string_view key, std::string_view value) override;
+    void loadConfig(const nlohmann::json& json) override;
+    void saveConfig(nlohmann::json& json) override;
 
 private:
     void observe(bedrocktools::sdk::Player* player);
@@ -20,5 +24,6 @@ private:
     std::array<bedrocktools::core::InventorySlotSnapshot,
                bedrocktools::core::InventoryAccess::PlayerSlotCount> m_slots{};
     std::uint8_t m_attempts = 0;
+    bool m_replaceOffhand = true;
     std::chrono::steady_clock::time_point m_lastAttempt{};
 };
