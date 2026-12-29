@@ -479,6 +479,11 @@ bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
     std::memcpy(&request, reinterpret_cast<const std::uint8_t*>(manager) + ManagerRequestOffset, sizeof(request));
     const auto ranges = readMaps();
     if (!validRequestId(request, ranges)) {
+        if (request % alignof(void*) == 0 &&
+            readableRange(request, sizeof(NativeRequestId), ranges)) {
+            native.endRequest(manager);
+            native.sendBatch(manager);
+        }
         delete reinterpret_cast<ItemStackRequestAction*>(action);
         return false;
     }
