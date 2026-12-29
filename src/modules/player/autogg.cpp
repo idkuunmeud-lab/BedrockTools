@@ -62,7 +62,7 @@ static void onHandleSetTitlePacket(void* handler, void* source, const bedrocktoo
     if (AutoGG::instance && AutoGG::instance->enabled && packet && packet->isPlainTitle() && checkMatchEnd(packet->text(), true)) {
         scheduleGG();
     }
-    onHandleSetTitlePacket_orig(handler, source, packet);
+    if (onHandleSetTitlePacket_orig) onHandleSetTitlePacket_orig(handler, source, packet);
 }
 
 static void (*onHandleTextPacket_orig)(void*, void*, const bedrocktools::sdk::TextPacket*) = nullptr;
@@ -70,7 +70,7 @@ static void onHandleTextPacket(void* handler, void* source, const bedrocktools::
     if (AutoGG::instance && AutoGG::instance->enabled && packet && !packet->isPlayerChat() && checkMatchEnd(packet->message(), false)) {
         scheduleGG();
     }
-    onHandleTextPacket_orig(handler, source, packet);
+    if (onHandleTextPacket_orig) onHandleTextPacket_orig(handler, source, packet);
 }
 
 static void (*onChangeDimension_orig)(void*, void*) = nullptr;
