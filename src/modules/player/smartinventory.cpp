@@ -231,13 +231,8 @@ bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string
         if (!candidate.starts_with("slot") || !candidate.ends_with(suffix)) return -1;
         candidate.remove_prefix(4);
         candidate.remove_suffix(suffix.size());
-        if (candidate.empty()) return -1;
-        int number = 0;
-        for (const char ch : candidate) {
-            if (ch < '0' || ch > '9') return -1;
-            number = number * 10 + (ch - '0');
-        }
-        return number >= 1 && number <= 9 ? number - 1 : -1;
+        if (candidate.size() != 1 || candidate.front() < '1' || candidate.front() > '9') return -1;
+        return candidate.front() - '1';
     };
 
     const int gearSlot = parseSlot(key, openSuffix);
