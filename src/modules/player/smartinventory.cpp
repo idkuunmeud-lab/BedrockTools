@@ -40,22 +40,27 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
     }
 
     std::vector<std::pair<std::string, std::string>> schemaItems;
-    schemaItems.emplace_back("", "Disabled — do not refill");
-    for (const auto& entry : available) schemaItems.push_back(entry);
-
     bool schemaChanged = false;
+    struct PendingTransfer {
+        std::size_t destination;
+        std::size_t source;
+        SlotSnapshot destinationSnapshot;
+        SlotSnapshot sourceSnapshot;
+    };
+    std::vector<PendingTransfer> pending;
+
     {
         std::lock_guard lock(m_configMutex);
-        for (std::size_t index = 0; index < m_slotItem.size(); ++index) {
-            if (!m_slotItem[index].empty() && !available.contains(m_slotItem[index])) {
-                const auto split = m_slotItem[index].rfind('#');
+        for (const auto& configured : m_slotItem) {
+            if (!configured.empty() && !available.contains(configured)) {
+                const auto split = configured.rfind('#');
                 const auto label = split == std::string::npos
-                    ? m_slotItem[index]
-                    : m_slotItem[index].substr(0, split) + "  (variant " + m_slotItem[index].substr(split + 1) + ")";
-                available.emplace(m_slotItem[index], label);
+                    ? configured
+                    : configured.substr(0, split) + "  (variant " + configured.substr(split + 1) + ")";
+                available.emplace(configured, label);
             }
         }
-        schemaItems.clear();
+
         schemaItems.emplace_back("", "Disabled — do not refill");
         for (const auto& entry : available) schemaItems.push_back(entry);
         schemaChanged = schemaItems != m_schemaItems;
@@ -70,37 +75,40 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
                 continue;
             }
 
-            int sourceSlot = -1;
+            std::size_t sourceSlot = slots.size();
             for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
                  source < slots.size(); ++source) {
                 if (slots[source].occupied() && itemKey(slots[source]) == selectedItem) {
-                    sourceSlot = static_cast<int>(source);
+                    sourceSlot = source;
                     break;
                 }
             }
-            if (sourceSlot < 0) {
+            if (sourceSlot == slots.size()) {
                 m_attempts[index] = 0;
                 m_lastAttempt[index] = {};
                 continue;
             }
 
-            // A submitted native request is not proof that the server accepted it.
-            // Never restart retries while this destination remains empty: doing so
-            // can enqueue inventory transfers forever when reconciliation is delayed
-            // or the request is rejected.
+            // A submitted request is not proof that the game accepted it. Keep
+            // retries bounded until the destination is observed as occupied.
             if (m_attempts[index] >= 2) continue;
             if (m_lastAttempt[index].time_since_epoch().count() != 0 &&
                 now - m_lastAttempt[index] < std::chrono::milliseconds(450)) continue;
 
             m_lastAttempt[index] = now;
-            if (bedrocktools::core::InventoryRequestBridge::get().refill(
-                    player,
-                    index,
-                    static_cast<std::size_t>(sourceSlot),
-                    slots[index],
-                    slots[static_cast<std::size_t>(sourceSlot)])) {
-                ++m_attempts[index];
-            }
+            pending.push_back({index, sourceSlot, slots[index], slots[sourceSlot]});
+        }
+    }
+
+    // Native request construction can enter game code and must never run while
+    // the configuration mutex is held.
+    for (const auto& transfer : pending) {
+        const bool submitted = bedrocktools::core::InventoryRequestBridge::get().refill(
+            player, transfer.destination, transfer.source,
+            transfer.destinationSnapshot, transfer.sourceSnapshot);
+        if (submitted) {
+            std::lock_guard lock(m_configMutex);
+            if (m_attempts[transfer.destination] < 2) ++m_attempts[transfer.destination];
         }
     }
 
