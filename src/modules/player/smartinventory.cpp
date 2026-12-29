@@ -149,7 +149,7 @@ void SmartInventoryModule::publishSchema(
     ConfigSchemaBuilder schema;
     schema.defaultCategory("hotbar").category(
         "hotbar", "Hotbar Slots",
-        "Tap the gear beside a hotbar slot, then choose the exact item that should refill it.");
+        "Open a slot's gear to choose its exact refill item. Reopen it afterward to select a specific source inventory slot or automatic matching.");
 
     std::lock_guard lock(m_configMutex);
     for (std::size_t index = 0; index < m_slotItem.size(); ++index) {
@@ -160,8 +160,10 @@ void SmartInventoryModule::publishSchema(
         gear.key = "slot" + slotNumber + "_open";
         gear.title = "⚙ Hotbar Slot " + slotNumber;
         gear.description = m_slotPickerOpen[index]
-            ? "Close this slot's item picker."
-            : "Choose the item that refills this hotbar slot.";
+            ? "Close this slot's refill settings."
+            : (m_slotItem[index].empty()
+                ? "Choose the exact item that refills this hotbar slot."
+                : "Edit the refill item or choose its source inventory slot.");
         gear.category = "hotbar";
         gear.type = ConfigControlTypeV2::Button;
         gear.actionValue = "toggle";
