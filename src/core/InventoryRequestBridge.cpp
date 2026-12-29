@@ -383,7 +383,8 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
                                     const InventorySlotSnapshot& source) {
     if (!player || destinationSlot >= InventoryAccess::HotbarSlotCount ||
         sourceSlot < InventoryAccess::HotbarSlotCount ||
-        sourceSlot >= InventoryAccess::PlayerSlotCount || !source.occupied()) return false;
+        sourceSlot >= InventoryAccess::PlayerSlotCount || destination.occupied() ||
+        !source.occupied()) return false;
 
     auto& native = functions();
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
