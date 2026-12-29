@@ -381,7 +381,7 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     std::memcpy(&request, reinterpret_cast<const std::uint8_t*>(manager) + ManagerRequestOffset, sizeof(request));
     const auto ranges = readMaps();
     if (!readableRange(request, sizeof(NativeRequestId), ranges)) {
-        reinterpret_cast<void (*)(void*)>(actionVtable[1])(action);
+        delete reinterpret_cast<ItemStackRequestAction*>(action);
         return false;
     }
 
