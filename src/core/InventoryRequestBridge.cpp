@@ -330,10 +330,7 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
         !native.endRequest || !native.sendBatch) return false;
 
-    const bool useSwap = offhand.occupied();
-    void** actionVtable = useSwap
-        ? swapActionVtable.load(std::memory_order_acquire)
-        : transferActionVtable.load(std::memory_order_acquire);
+    void** actionVtable = transferActionVtable.load(std::memory_order_acquire);
     if (!actionVtable) return false;
 
     const void* inventoryContainer = InventoryAccess::get().container(player);
@@ -383,7 +380,10 @@ bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
     if (!native.beginRequest || !native.addContainer || !native.addAction ||
         !native.endRequest || !native.sendBatch) return false;
 
-    void** actionVtable = transferActionVtable.load(std::memory_order_acquire);
+    const bool useSwap = offhand.occupied();
+    void** actionVtable = useSwap
+        ? swapActionVtable.load(std::memory_order_acquire)
+        : transferActionVtable.load(std::memory_order_acquire);
     if (!actionVtable) return false;
 
     const void* inventoryContainer = InventoryAccess::get().container(player);
