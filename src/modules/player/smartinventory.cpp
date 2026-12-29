@@ -35,7 +35,9 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
     if (!bedrocktools::core::InventoryAccess::get().snapshot(player, slots)) return;
 
     std::map<std::string, std::string> available;
-    for (const auto& slot : slots) {
+    for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
+         source < slots.size(); ++source) {
+        const auto& slot = slots[source];
         if (slot.occupied()) available.emplace(itemKey(slot), itemLabel(slot));
     }
 
