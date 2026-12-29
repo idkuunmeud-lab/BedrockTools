@@ -9,7 +9,7 @@
 
 namespace {
 constexpr std::string_view TotemIdentifier = "minecraft:totem_of_undying";
-constexpr auto RetryInterval = std::chrono::milliseconds(500);
+constexpr auto RetryInterval = std::chrono::milliseconds(100);
 constexpr std::uint8_t MaximumAttempts = 2;
 }
 
