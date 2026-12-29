@@ -29,7 +29,9 @@ constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
 constexpr std::size_t ManagerHandlingResponseOffset = 88;
 constexpr std::size_t ManagerRequestOffset = 96;
 constexpr std::size_t ManagerSize = 136;
-constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
+// Bedrock 1.26.70/26.71 protocol 2259 ContainerEnumName values.
+constexpr std::uint8_t HotbarContainer = 28;
+constexpr std::uint8_t InventoryContainer = 29;
 constexpr std::uint8_t OffhandContainer = 34;
 constexpr std::uint8_t ItemStackRequestActionPlaceType = 1;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
@@ -289,6 +291,10 @@ void* findManager(const sdk::Player* player) {
     return reinterpret_cast<void*>(cachedManager);
 }
 
+std::uint8_t playerContainerName(std::size_t slot) {
+    return slot < InventoryAccess::HotbarSlotCount ? HotbarContainer : InventoryContainer;
+}
+
 void fillSlotInfo(RawSlotInfo& output, std::uint8_t containerName, std::size_t slot,
                   const InventorySlotSnapshot& snapshot) {
     output = {};
@@ -337,8 +343,8 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     action->destinationSerialized = 1;
     action->amountSerialized = 1;
     action->amount = source.count;
-    fillSlotInfo(action->source, CombinedHotbarAndInventoryContainer, sourceSlot, source);
-    fillSlotInfo(action->destination, CombinedHotbarAndInventoryContainer, destinationSlot, destination);
+    fillSlotInfo(action->source, playerContainerName(sourceSlot), sourceSlot, source);
+    fillSlotInfo(action->destination, playerContainerName(destinationSlot), destinationSlot, destination);
 
     native.beginRequest(manager, ItemStackRequestScreenHud);
     std::uintptr_t request = 0;
@@ -386,7 +392,7 @@ bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
     action->destinationSerialized = 1;
     action->amountSerialized = 1;
     action->amount = source.count;
-    fillSlotInfo(action->source, CombinedHotbarAndInventoryContainer, sourceSlot, source);
+    fillSlotInfo(action->source, playerContainerName(sourceSlot), sourceSlot, source);
     fillSlotInfo(action->destination, OffhandContainer, 0, offhand);
 
     native.beginRequest(manager, ItemStackRequestScreenHud);
