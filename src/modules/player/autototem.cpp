@@ -2,7 +2,7 @@
 
 #include "core/InventoryRequestBridge.hpp"
 #include <bedrocktools/events/EventBus.hpp>
-#include <algorithm>
+#include <string_view>
 
 namespace {
 constexpr std::string_view TotemIdentifier = "minecraft:totem_of_undying";
