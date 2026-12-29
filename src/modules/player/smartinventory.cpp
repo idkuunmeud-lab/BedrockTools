@@ -206,7 +206,7 @@ void SmartInventoryModule::publishSchema(
 
             ConfigOptionV2 automatic;
             automatic.value = "auto";
-            automatic.label = "Automatic — first matching slot";
+            automatic.label = "Automatic — next matching slot";
             source.options.push_back(std::move(automatic));
             for (std::size_t inventorySlot = bedrocktools::core::InventoryAccess::HotbarSlotCount;
                  inventorySlot < bedrocktools::core::InventoryAccess::PlayerSlotCount; ++inventorySlot) {
