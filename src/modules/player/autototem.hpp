@@ -3,6 +3,7 @@
 #include "../Module.hpp"
 #include "core/InventoryAccess.hpp"
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <string_view>
@@ -26,6 +27,6 @@ private:
     std::array<bedrocktools::core::InventorySlotSnapshot,
                bedrocktools::core::InventoryAccess::PlayerSlotCount> m_slots{};
     std::uint8_t m_attempts = 0;
-    bool m_replaceOffhand = true;
+    std::atomic<bool> m_replaceOffhand{true};
     std::chrono::steady_clock::time_point m_lastAttempt{};
 };
