@@ -18,7 +18,8 @@ public:
     bool moveToOffhand(const sdk::Player* player,
                        std::size_t sourceSlot,
                        const InventorySlotSnapshot& source,
-                       const InventorySlotSnapshot& offhand);
+                       const InventorySlotSnapshot& offhand,
+                       bool replaceOffhand);
 
 private:
     InventoryRequestBridge() = default;
