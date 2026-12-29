@@ -31,6 +31,7 @@ public:
     const void* container(const sdk::Player* player) const;
     bool snapshot(const sdk::Player* player,
                   std::array<InventorySlotSnapshot, PlayerSlotCount>& slots) const;
+    bool offhandSnapshot(const sdk::Player* player, InventorySlotSnapshot& slot) const;
 
 private:
     using GetOffhandSlotFn = const void* (*)(const void*);
