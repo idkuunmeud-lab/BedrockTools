@@ -57,6 +57,9 @@ public:
     virtual ~ItemStackRequestAction() = default;
 };
 
+// ItemStackRequestId is TypedClientNetId: a 16-byte polymorphic object
+// (game vptr + 32-bit raw ID). Preserve the live game vptr when passing it
+// by value to addContainerToRequest; a locally generated vtable is not ABI-safe.
 struct NativeRequestId {
     virtual ~NativeRequestId() = default;
     std::uint32_t rawId = 0;
@@ -82,6 +85,9 @@ static_assert(sizeof(RawSlotInfo) == 40);
 static_assert(offsetof(RawSlotInfo, slot) == 12);
 static_assert(offsetof(RawSlotInfo, netIdVariant) == 16);
 
+// ItemStackRequestActionPlace and ItemStackRequestActionSwap share this
+// ItemStackRequestActionTransferBase layout. vtable is always captured from
+// a real game action; actionType and transfer fields are populated separately.
 struct alignas(8) RawPlaceAction {
     void** vtable = nullptr;
     std::uint8_t actionType = ItemStackRequestActionPlaceType;
@@ -225,6 +231,7 @@ bool validRequestId(std::uintptr_t address, const std::vector<MapRange>& ranges)
 
     std::uintptr_t vtable = 0;
     std::memcpy(&vtable, reinterpret_cast<const void*>(address), sizeof(vtable));
+    // TypedClientNetId has a virtual destructor and two clientInit overloads.
     constexpr std::uintptr_t VtableBytes = sizeof(void*) * 4;
     if (!vtable || vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
 
