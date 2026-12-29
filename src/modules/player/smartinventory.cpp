@@ -102,6 +102,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
                 m_lastAttempt[index] = {};
                 continue;
             }
+            reservedSources[sourceSlot] = true;
 
             // A submitted request is not proof that the game accepted it. Keep
             // retries bounded until the destination is observed as occupied.
@@ -110,7 +111,6 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
                 now - m_lastAttempt[index] < std::chrono::milliseconds(450)) continue;
 
             if (!enabled) continue;
-            reservedSources[sourceSlot] = true;
             m_lastAttempt[index] = now;
             pending.push_back({index, sourceSlot, slots[index], slots[sourceSlot]});
         }
