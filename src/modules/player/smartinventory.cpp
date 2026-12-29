@@ -257,10 +257,10 @@ bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string
             if (value == "auto") {
                 m_slotSource[index] = -1;
             } else {
-                int parsed = -1;
+                if (value.empty() || value.size() > 2) return false;
+                int parsed = 0;
                 for (const char ch : value) {
                     if (ch < '0' || ch > '9') return false;
-                    if (parsed > 100) return false;
                     parsed = parsed * 10 + (ch - '0');
                 }
                 if (parsed < static_cast<int>(bedrocktools::core::InventoryAccess::HotbarSlotCount) ||
