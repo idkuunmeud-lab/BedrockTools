@@ -26,11 +26,24 @@ constexpr std::size_t ManagerPlayerOffset = 16;
 constexpr std::size_t ManagerEnabledOffset = 8;
 constexpr std::size_t ManagerClientOffset = 9;
 constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
-// ItemStackNetManagerBase is 96 bytes on arm64; the client-derived fields
-// follow it: mIsHandlingResponse at 96, mRequest at 104, through mRequestScreen.
-constexpr std::size_t ManagerHandlingResponseOffset = 96;
-constexpr std::size_t ManagerRequestOffset = 104;
-constexpr std::size_t ManagerSize = 144;
+
+struct alignas(8) RawItemStackNetManagerClientLayout {
+    std::array<std::uint8_t, 96> base{};
+    std::uint8_t isHandlingResponse = 0;
+    std::array<std::uint8_t, 7> requestPadding{};
+    std::uintptr_t request = 0;
+    std::uintptr_t requestBatch = 0;
+    std::array<std::uint8_t, 24> requestScreen{};
+};
+static_assert(offsetof(RawItemStackNetManagerClientLayout, isHandlingResponse) == 96);
+static_assert(offsetof(RawItemStackNetManagerClientLayout, request) == 104);
+static_assert(sizeof(RawItemStackNetManagerClientLayout) == 144);
+
+constexpr std::size_t ManagerHandlingResponseOffset =
+    offsetof(RawItemStackNetManagerClientLayout, isHandlingResponse);
+constexpr std::size_t ManagerRequestOffset =
+    offsetof(RawItemStackNetManagerClientLayout, request);
+constexpr std::size_t ManagerSize = sizeof(RawItemStackNetManagerClientLayout);
 // Bedrock 1.26.70/26.71 protocol 2259 ContainerEnumName values.
 constexpr std::uint8_t HotbarContainer = 28;
 constexpr std::uint8_t InventoryContainer = 29;
