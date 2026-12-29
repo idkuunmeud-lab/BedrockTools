@@ -35,12 +35,12 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
 
     if (offhand.occupied() && offhand.identifier == TotemIdentifier) {
         std::lock_guard lock(m_stateMutex);
-        std::lock_guard lock(m_stateMutex);
         m_attempts = 0;
         m_lastAttempt = {};
         return;
     }
     if (offhand.occupied() && !m_replaceOffhand.load(std::memory_order_acquire)) {
+        std::lock_guard lock(m_stateMutex);
         m_attempts = 0;
         m_lastAttempt = {};
         return;
