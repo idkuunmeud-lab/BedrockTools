@@ -27,6 +27,7 @@ private:
     void publishSchema(const std::vector<std::pair<std::string, std::string>>& availableItems);
 
     std::array<std::string, 9> m_slotItem{};
+    std::array<int, 9> m_slotSource{{-1, -1, -1, -1, -1, -1, -1, -1, -1}};
     std::array<bool, 9> m_slotPickerOpen{};
     std::array<std::uint8_t, 9> m_attempts{};
     std::array<std::chrono::steady_clock::time_point, 9> m_lastAttempt{};
