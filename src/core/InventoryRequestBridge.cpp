@@ -26,9 +26,11 @@ constexpr std::size_t ManagerPlayerOffset = 16;
 constexpr std::size_t ManagerEnabledOffset = 8;
 constexpr std::size_t ManagerClientOffset = 9;
 constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
-constexpr std::size_t ManagerHandlingResponseOffset = 88;
-constexpr std::size_t ManagerRequestOffset = 96;
-constexpr std::size_t ManagerSize = 136;
+// ItemStackNetManagerBase is 96 bytes on arm64; the client-derived fields
+// follow it: mIsHandlingResponse at 96, mRequest at 104, through mRequestScreen.
+constexpr std::size_t ManagerHandlingResponseOffset = 96;
+constexpr std::size_t ManagerRequestOffset = 104;
+constexpr std::size_t ManagerSize = 144;
 // Bedrock 1.26.70/26.71 protocol 2259 ContainerEnumName values.
 constexpr std::uint8_t HotbarContainer = 28;
 constexpr std::uint8_t InventoryContainer = 29;
@@ -196,6 +198,15 @@ bool inRange(std::uintptr_t address, const std::vector<MapRange>& ranges, bool r
     });
 }
 
+bool readableRange(std::uintptr_t address, std::size_t size,
+                   const std::vector<MapRange>& ranges) {
+    if (!address || size == 0 ||
+        address > std::numeric_limits<std::uintptr_t>::max() - size) return false;
+    return std::any_of(ranges.begin(), ranges.end(), [&](const MapRange& range) {
+        return range.readable && address >= range.begin && address + size <= range.end;
+    });
+}
+
 bool managerLooksValid(std::uintptr_t manager, const sdk::Player* player,
                        const std::vector<MapRange>& ranges) {
     // Player-memory scans can encounter sentinel values such as UINTPTR_MAX.
@@ -353,7 +364,8 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     native.beginRequest(manager, ItemStackRequestScreenHud);
     std::uintptr_t request = 0;
     std::memcpy(&request, reinterpret_cast<const std::uint8_t*>(manager) + ManagerRequestOffset, sizeof(request));
-    if (!request) {
+    const auto ranges = readMaps();
+    if (!readableRange(request, sizeof(NativeRequestId), ranges)) {
         reinterpret_cast<void (*)(void*)>(actionVtable[1])(action);
         return false;
     }
