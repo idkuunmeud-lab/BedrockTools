@@ -29,7 +29,8 @@ constexpr std::size_t ManagerCurrentRequestHasCraftActionOffset = 64;
 constexpr std::size_t ManagerHandlingResponseOffset = 88;
 constexpr std::size_t ManagerRequestOffset = 96;
 constexpr std::size_t ManagerSize = 136;
-constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 35;
+constexpr std::uint8_t CombinedHotbarAndInventoryContainer = 12;
+constexpr std::uint8_t OffhandContainer = 34;
 constexpr std::uint8_t ItemStackRequestActionPlaceType = 1;
 constexpr std::uint8_t ItemStackRequestScreenHud = 1;
 
@@ -288,10 +289,10 @@ void* findManager(const sdk::Player* player) {
     return reinterpret_cast<void*>(cachedManager);
 }
 
-void fillSlotInfo(RawSlotInfo& output, std::size_t slot,
+void fillSlotInfo(RawSlotInfo& output, std::uint8_t containerName, std::size_t slot,
                   const InventorySlotSnapshot& snapshot) {
     output = {};
-    output.fullContainerName[0] = CombinedHotbarAndInventoryContainer;
+    output.fullContainerName[0] = containerName;
     output.slot = static_cast<std::uint8_t>(slot);
     std::memcpy(output.netIdVariant.data(), snapshot.netIdVariant.data(), snapshot.netIdVariant.size());
 }
@@ -336,8 +337,57 @@ bool InventoryRequestBridge::refill(const sdk::Player* player,
     action->destinationSerialized = 1;
     action->amountSerialized = 1;
     action->amount = source.count;
-    fillSlotInfo(action->source, sourceSlot, source);
-    fillSlotInfo(action->destination, destinationSlot, destination);
+    fillSlotInfo(action->source, CombinedHotbarAndInventoryContainer, sourceSlot, source);
+    fillSlotInfo(action->destination, CombinedHotbarAndInventoryContainer, destinationSlot, destination);
+
+    native.beginRequest(manager, ItemStackRequestScreenHud);
+    std::uintptr_t request = 0;
+    std::memcpy(&request, reinterpret_cast<const std::uint8_t*>(manager) + ManagerRequestOffset, sizeof(request));
+    if (!request) {
+        reinterpret_cast<void (*)(void*)>(actionVtable[1])(action);
+        return false;
+    }
+
+    NativeRequestId requestId;
+    std::memcpy(static_cast<void*>(&requestId), reinterpret_cast<const void*>(request), sizeof(requestId));
+    native.addContainer(manager, std::move(requestId), const_cast<void*>(inventoryContainer));
+    native.addAction(manager, std::unique_ptr<ItemStackRequestAction>(
+        reinterpret_cast<ItemStackRequestAction*>(action)));
+    native.endRequest(manager);
+    native.sendBatch(manager);
+    return true;
+}
+
+bool InventoryRequestBridge::moveToOffhand(const sdk::Player* player,
+                                           std::size_t sourceSlot,
+                                           const InventorySlotSnapshot& source,
+                                           const InventorySlotSnapshot& offhand) {
+    if (!player || sourceSlot >= InventoryAccess::PlayerSlotCount || !source.occupied() ||
+        offhand.occupied()) return false;
+
+    auto& native = functions();
+    if (!native.beginRequest || !native.addContainer || !native.addAction ||
+        !native.endRequest || !native.sendBatch) return false;
+
+    void** actionVtable = transferActionVtable.load(std::memory_order_acquire);
+    if (!actionVtable) return false;
+
+    const void* inventoryContainer = InventoryAccess::get().container(player);
+    if (!inventoryContainer) return false;
+
+    void* manager = findManager(player);
+    if (!manager) return false;
+
+    auto* action = static_cast<RawPlaceAction*>(::operator new(sizeof(RawPlaceAction), std::nothrow));
+    if (!action) return false;
+    ::new (action) RawPlaceAction{};
+    action->vtable = actionVtable;
+    action->actionType = ItemStackRequestActionPlaceType;
+    action->destinationSerialized = 1;
+    action->amountSerialized = 1;
+    action->amount = source.count;
+    fillSlotInfo(action->source, CombinedHotbarAndInventoryContainer, sourceSlot, source);
+    fillSlotInfo(action->destination, OffhandContainer, 0, offhand);
 
     native.beginRequest(manager, ItemStackRequestScreenHud);
     std::uintptr_t request = 0;
