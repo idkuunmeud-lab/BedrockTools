@@ -307,6 +307,9 @@ void* findManager(const sdk::Player* player) {
 
     const auto playerAddress = reinterpret_cast<std::uintptr_t>(player);
     const auto now = std::chrono::steady_clock::now();
+    if (cachedPlayer == playerAddress && cachedManager == 0 &&
+        now - lastScan < std::chrono::seconds(2)) return nullptr;
+
     const auto ranges = readMaps();
     if (cachedPlayer == playerAddress && managerLooksValid(cachedManager, player, ranges)) {
         return reinterpret_cast<void*>(cachedManager);
