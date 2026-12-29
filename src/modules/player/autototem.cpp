@@ -8,9 +8,14 @@
 #include <pl/ModMenuConfig.hpp>
 
 namespace {
-constexpr std::string_view TotemIdentifier = "minecraft:totem_of_undying";
 constexpr auto RetryInterval = std::chrono::milliseconds(100);
 constexpr std::uint8_t MaximumAttempts = 2;
+
+bool isTotemIdentifier(std::string_view identifier) {
+    return identifier == "minecraft:totem_of_undying" ||
+           identifier == "totem_of_undying" ||
+           identifier.find("totem") != std::string_view::npos;
+}
 }
 
 AutoTotemModule::AutoTotemModule()
@@ -35,7 +40,7 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
     bedrocktools::core::InventorySlotSnapshot offhand;
     if (!inventory.offhandSnapshot(player, offhand)) return;
 
-    if (offhand.occupied() && offhand.identifier == TotemIdentifier) {
+    if (offhand.occupied() && isTotemIdentifier(offhand.identifier)) {
         std::lock_guard lock(m_stateMutex);
         m_attempts = 0;
         m_lastAttempt = {};
@@ -50,7 +55,7 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
 
     std::size_t totemSlot = slots.size();
     for (std::size_t index = 0; index < slots.size(); ++index) {
-        if (slots[index].occupied() && slots[index].identifier == TotemIdentifier) {
+        if (slots[index].occupied() && isTotemIdentifier(slots[index].identifier)) {
             totemSlot = index;
             break;
         }
