@@ -118,6 +118,11 @@ bool AutoTotemModule::onMenuConfigChanged(std::string_view key, std::string_view
     } else {
         return false;
     }
+    {
+        std::lock_guard lock(m_stateMutex);
+        m_attempts = 0;
+        m_lastAttempt = {};
+    }
     return true;
 }
 
@@ -126,6 +131,9 @@ void AutoTotemModule::loadConfig(const nlohmann::json& json) {
     if (json.contains("replaceOffhand") && json["replaceOffhand"].is_boolean()) {
         m_replaceOffhand.store(json["replaceOffhand"].get<bool>(), std::memory_order_release);
     }
+    std::lock_guard lock(m_stateMutex);
+    m_attempts = 0;
+    m_lastAttempt = {};
 }
 
 void AutoTotemModule::saveConfig(nlohmann::json& json) {
