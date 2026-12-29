@@ -119,12 +119,24 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
     // Native request construction can enter game code and must never run while
     // the configuration mutex is held.
     for (const auto& transfer : pending) {
+        {
+            std::lock_guard lock(m_configMutex);
+            const int configuredSource = m_slotSource[transfer.destination];
+            if (!enabled ||
+                m_slotItem[transfer.destination] != itemKey(transfer.sourceSnapshot) ||
+                (configuredSource >= 0 &&
+                 configuredSource != static_cast<int>(transfer.source))) continue;
+        }
+
         const bool submitted = bedrocktools::core::InventoryRequestBridge::get().refill(
             player, transfer.destination, transfer.source,
             transfer.destinationSnapshot, transfer.sourceSnapshot);
         if (submitted) {
             std::lock_guard lock(m_configMutex);
-            if (m_attempts[transfer.destination] < 2) ++m_attempts[transfer.destination];
+            if (m_slotItem[transfer.destination] == itemKey(transfer.sourceSnapshot) &&
+                m_attempts[transfer.destination] < 2) {
+                ++m_attempts[transfer.destination];
+            }
         }
     }
 
