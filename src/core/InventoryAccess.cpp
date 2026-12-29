@@ -137,7 +137,9 @@ bool InventoryAccess::offhandSnapshot(const sdk::Player* player, InventorySlotSn
                 ItemStackNetIdVariantSize);
     slot.auxValue = read<std::int16_t>(stack, ItemStackAuxValue);
     const auto count = read<std::uint8_t>(stack, ItemStackCount);
-    if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) return true;
+    const bool valid = read<std::uint8_t>(stack, ItemStackValid) != 0;
+    if (!valid) return count == 0;
+    if (count == 0) return true;
 
     slot.identifier = stackIdentifier(stack);
     if (slot.identifier.empty()) {
