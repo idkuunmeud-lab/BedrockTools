@@ -3,6 +3,7 @@
 #include "core/InventoryRequestBridge.hpp"
 #include <bedrocktools/events/EventBus.hpp>
 #include <string_view>
+#include <pl/ModMenuConfig.hpp>
 
 namespace {
 constexpr std::string_view TotemIdentifier = "minecraft:totem_of_undying";
@@ -11,7 +12,7 @@ constexpr std::uint8_t MaximumAttempts = 2;
 }
 
 AutoTotemModule::AutoTotemModule()
-    : Module("Auto Totem", "Automatically moves a totem from your inventory into an empty offhand slot.") {}
+    : Module("Auto Totem", "Automatically equips a totem in your offhand, swapping the previous offhand item back into your inventory.") {}
 
 void AutoTotemModule::onInit() {
     auto& inventory = bedrocktools::core::InventoryAccess::get();
@@ -30,7 +31,12 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
     bedrocktools::core::InventorySlotSnapshot offhand;
     if (!inventory.offhandSnapshot(player, offhand)) return;
 
-    if (offhand.occupied()) {
+    if (offhand.occupied() && offhand.identifier == TotemIdentifier) {
+        m_attempts = 0;
+        m_lastAttempt = {};
+        return;
+    }
+    if (offhand.occupied() && !m_replaceOffhand) {
         m_attempts = 0;
         m_lastAttempt = {};
         return;
@@ -58,7 +64,7 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
 
     m_lastAttempt = now;
     if (bedrocktools::core::InventoryRequestBridge::get().moveToOffhand(
-            player, totemSlot, m_slots[totemSlot], offhand)) {
+            player, totemSlot, m_slots[totemSlot], offhand, m_replaceOffhand)) {
         ++m_attempts;
     }
 }
@@ -66,4 +72,48 @@ void AutoTotemModule::observe(bedrocktools::sdk::Player* player) {
 void AutoTotemModule::onDisable() {
     m_attempts = 0;
     m_lastAttempt = {};
+}
+
+void AutoTotemModule::onMenuRegistered() {
+    using namespace pl::modmenu;
+    ConfigSchemaBuilder schema;
+    schema.defaultCategory("general").category("general", "General");
+    ConfigNodeV2 replace;
+    replace.id = "replaceOffhand";
+    replace.key = "replaceOffhand";
+    replace.title = "Replace Offhand Item";
+    replace.description = "Swap the current offhand item back into the totem's inventory slot.";
+    replace.category = "general";
+    replace.type = ConfigControlTypeV2::Toggle;
+    replace.defaultValue = "true";
+    replace.currentValue = m_replaceOffhand ? "true" : "false";
+    replace.hasCurrentValue = true;
+    schema.node(std::move(replace));
+    setConfigSchemaJson(moduleId, schema.toJson());
+}
+
+bool AutoTotemModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
+    if (key != "replaceOffhand") return false;
+    if (value == "true" || value == "1") {
+        m_replaceOffhand = true;
+    } else if (value == "false" || value == "0") {
+        m_replaceOffhand = false;
+    } else {
+        return false;
+    }
+    m_attempts = 0;
+    m_lastAttempt = {};
+    return true;
+}
+
+void AutoTotemModule::loadConfig(const nlohmann::json& json) {
+    Module::loadConfig(json);
+    if (json.contains("replaceOffhand") && json["replaceOffhand"].is_boolean()) {
+        m_replaceOffhand = json["replaceOffhand"].get<bool>();
+    }
+}
+
+void AutoTotemModule::saveConfig(nlohmann::json& json) {
+    Module::saveConfig(json);
+    json["replaceOffhand"] = m_replaceOffhand;
 }
