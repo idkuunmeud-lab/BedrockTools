@@ -63,6 +63,18 @@ bool inventorySlots(const void* player, std::uintptr_t& begin, std::size_t& size
 std::string stackIdentifier(const void* stack) {
     if (!stack || !read<std::uint8_t>(stack, ItemStackValid) ||
         read<std::uint8_t>(stack, ItemStackCount) == 0) return {};
+
+    using GetRawNameIdFn = std::string (*)(const void*);
+    static GetRawNameIdFn getRawNameId = nullptr;
+    if (!getRawNameId) {
+        const auto address = memory::resolve(memory::SignatureId::ItemStackBaseGetRawNameId);
+        if (address) getRawNameId = reinterpret_cast<GetRawNameIdFn>(address);
+    }
+    if (getRawNameId) {
+        auto identifier = getRawNameId(stack);
+        if (!identifier.empty() && identifier.size() <= 128) return identifier;
+    }
+
     const void* counter = read<const void*>(stack, ItemStackItemCounter);
     const void* item = counter ? read<const void*>(counter, 0) : nullptr;
     if (!item) return {};
