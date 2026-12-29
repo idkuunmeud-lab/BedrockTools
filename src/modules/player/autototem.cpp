@@ -2,7 +2,9 @@
 
 #include "core/InventoryRequestBridge.hpp"
 #include <bedrocktools/events/EventBus.hpp>
+#include <array>
 #include <string_view>
+#include <utility>
 #include <pl/ModMenuConfig.hpp>
 
 namespace {
