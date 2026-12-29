@@ -121,31 +121,88 @@ void SmartInventoryModule::publishSchema(
     ConfigSchemaBuilder schema;
     schema.defaultCategory("hotbar").category(
         "hotbar", "Hotbar Slots",
-        "Tap a gear setting and choose the exact item that should refill that numbered slot.");
+        "Tap the gear beside a hotbar slot, then choose the exact item that should refill it.");
 
     std::lock_guard lock(m_configMutex);
     for (std::size_t index = 0; index < m_slotItem.size(); ++index) {
-        ConfigNodeV2 node;
-        node.id = "slot" + std::to_string(index + 1) + "_item";
-        node.key = node.id;
-        node.title = "⚙ Hotbar Slot " + std::to_string(index + 1);
-        node.description = "Choose the item for this slot. Only this exact item and variant will refill it.";
-        node.category = "hotbar";
-        node.type = ConfigControlTypeV2::Choice;
-        node.choiceStyle = ConfigChoiceStyleV2::Dropdown;
-        node.searchable = true;
-        node.defaultValue = "";
-        node.currentValue = m_slotItem[index];
-        node.hasCurrentValue = true;
+        const auto slotNumber = std::to_string(index + 1);
+
+        ConfigNodeV2 gear;
+        gear.id = "slot" + slotNumber + "_gear";
+        gear.key = "slot" + slotNumber + "_open";
+        gear.title = "⚙ Hotbar Slot " + slotNumber;
+        gear.description = m_slotPickerOpen[index]
+            ? "Close this slot's item picker."
+            : "Choose the item that refills this hotbar slot.";
+        gear.category = "hotbar";
+        gear.type = ConfigControlTypeV2::Button;
+        gear.actionValue = "toggle";
+        schema.node(std::move(gear));
+
+        if (!m_slotPickerOpen[index]) continue;
+
+        ConfigNodeV2 item;
+        item.id = "slot" + slotNumber + "_item";
+        item.key = item.id;
+        item.title = "Refill item";
+        item.description = "Only this exact item and variant will refill hotbar slot " + slotNumber + ".";
+        item.category = "hotbar";
+        item.type = ConfigControlTypeV2::Choice;
+        item.choiceStyle = ConfigChoiceStyleV2::Dropdown;
+        item.searchable = true;
+        item.defaultValue = "";
+        item.currentValue = m_slotItem[index];
+        item.hasCurrentValue = true;
         for (const auto& [value, label] : availableItems) {
             ConfigOptionV2 option;
             option.value = value;
             option.label = label;
-            node.options.push_back(std::move(option));
+            item.options.push_back(std::move(option));
         }
-        schema.node(std::move(node));
+        schema.node(std::move(item));
     }
     setConfigSchemaJson(moduleId, schema.toJson());
+}
+
+bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
+    constexpr std::string_view openSuffix = "_open";
+    constexpr std::string_view itemSuffix = "_item";
+
+    auto parseSlot = [](std::string_view candidate, std::string_view suffix) -> int {
+        if (!candidate.starts_with("slot") || !candidate.ends_with(suffix)) return -1;
+        candidate.remove_prefix(4);
+        candidate.remove_suffix(suffix.size());
+        if (candidate.empty()) return -1;
+        int number = 0;
+        for (const char ch : candidate) {
+            if (ch < '0' || ch > '9') return -1;
+            number = number * 10 + (ch - '0');
+        }
+        return number >= 1 && number <= 9 ? number - 1 : -1;
+    };
+
+    const int gearSlot = parseSlot(key, openSuffix);
+    const int itemSlot = parseSlot(key, itemSuffix);
+    if (gearSlot < 0 && itemSlot < 0) return false;
+
+    std::vector<std::pair<std::string, std::string>> available;
+    {
+        std::lock_guard lock(m_configMutex);
+        if (gearSlot >= 0) {
+            m_slotPickerOpen[static_cast<std::size_t>(gearSlot)] =
+                !m_slotPickerOpen[static_cast<std::size_t>(gearSlot)];
+        } else {
+            const auto index = static_cast<std::size_t>(itemSlot);
+            m_slotItem[index] = std::string(value);
+            m_slotPickerOpen[index] = false;
+            m_attempts[index] = 0;
+            m_lastAttempt[index] = {};
+        }
+        available = m_schemaItems;
+    }
+
+    publishSchema(available);
+    return true;
 }
 
 void SmartInventoryModule::onDisable() {
