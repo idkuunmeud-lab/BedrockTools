@@ -29,7 +29,7 @@ void SmartInventoryModule::onInit() {
 }
 
 void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
-    if (!enabled || !player) return;
+    if (!player) return;
 
     std::array<SlotSnapshot, bedrocktools::core::InventoryAccess::PlayerSlotCount> slots{};
     if (!bedrocktools::core::InventoryAccess::get().snapshot(player, slots)) return;
@@ -76,11 +76,20 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
             }
 
             std::size_t sourceSlot = slots.size();
-            for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
-                 source < slots.size(); ++source) {
-                if (slots[source].occupied() && itemKey(slots[source]) == selectedItem) {
-                    sourceSlot = source;
-                    break;
+            const int configuredSource = m_slotSource[index];
+            if (configuredSource >= static_cast<int>(bedrocktools::core::InventoryAccess::HotbarSlotCount) &&
+                configuredSource < static_cast<int>(slots.size())) {
+                const auto candidate = static_cast<std::size_t>(configuredSource);
+                if (slots[candidate].occupied() && itemKey(slots[candidate]) == selectedItem) {
+                    sourceSlot = candidate;
+                }
+            } else {
+                for (std::size_t source = bedrocktools::core::InventoryAccess::HotbarSlotCount;
+                     source < slots.size(); ++source) {
+                    if (slots[source].occupied() && itemKey(slots[source]) == selectedItem) {
+                        sourceSlot = source;
+                        break;
+                    }
                 }
             }
             if (sourceSlot == slots.size()) {
@@ -95,6 +104,7 @@ void SmartInventoryModule::observe(bedrocktools::sdk::Player* player) {
             if (m_lastAttempt[index].time_since_epoch().count() != 0 &&
                 now - m_lastAttempt[index] < std::chrono::milliseconds(450)) continue;
 
+            if (!enabled) continue;
             m_lastAttempt[index] = now;
             pending.push_back({index, sourceSlot, slots[index], slots[sourceSlot]});
         }
@@ -160,6 +170,34 @@ void SmartInventoryModule::publishSchema(
             item.options.push_back(std::move(option));
         }
         schema.node(std::move(item));
+
+        if (!m_slotItem[index].empty()) {
+            ConfigNodeV2 source;
+            source.id = "slot" + slotNumber + "_source";
+            source.key = source.id;
+            source.title = "Source inventory slot";
+            source.description = "Choose the inventory slot that supplies this hotbar slot, or use automatic matching.";
+            source.category = "hotbar";
+            source.type = ConfigControlTypeV2::Choice;
+            source.choiceStyle = ConfigChoiceStyleV2::Dropdown;
+            source.defaultValue = "auto";
+            source.currentValue = m_slotSource[index] < 0 ? "auto" : std::to_string(m_slotSource[index]);
+            source.hasCurrentValue = true;
+
+            ConfigOptionV2 automatic;
+            automatic.value = "auto";
+            automatic.label = "Automatic — first matching slot";
+            source.options.push_back(std::move(automatic));
+            for (std::size_t inventorySlot = bedrocktools::core::InventoryAccess::HotbarSlotCount;
+                 inventorySlot < bedrocktools::core::InventoryAccess::PlayerSlotCount; ++inventorySlot) {
+                ConfigOptionV2 option;
+                option.value = std::to_string(inventorySlot);
+                option.label = "Inventory Slot " + std::to_string(inventorySlot + 1);
+                source.options.push_back(std::move(option));
+            }
+            schema.node(std::move(source));
+        }
+
     }
     setConfigSchemaJson(moduleId, schema.toJson());
 }
@@ -167,6 +205,7 @@ void SmartInventoryModule::publishSchema(
 bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string_view value) {
     constexpr std::string_view openSuffix = "_open";
     constexpr std::string_view itemSuffix = "_item";
+    constexpr std::string_view sourceSuffix = "_source";
 
     auto parseSlot = [](std::string_view candidate, std::string_view suffix) -> int {
         if (!candidate.starts_with("slot") || !candidate.ends_with(suffix)) return -1;
@@ -183,7 +222,8 @@ bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string
 
     const int gearSlot = parseSlot(key, openSuffix);
     const int itemSlot = parseSlot(key, itemSuffix);
-    if (gearSlot < 0 && itemSlot < 0) return false;
+    const int sourceSlot = parseSlot(key, sourceSuffix);
+    if (gearSlot < 0 && itemSlot < 0 && sourceSlot < 0) return false;
 
     std::vector<std::pair<std::string, std::string>> available;
     {
@@ -191,10 +231,27 @@ bool SmartInventoryModule::onMenuConfigChanged(std::string_view key, std::string
         if (gearSlot >= 0) {
             m_slotPickerOpen[static_cast<std::size_t>(gearSlot)] =
                 !m_slotPickerOpen[static_cast<std::size_t>(gearSlot)];
-        } else {
+        } else if (itemSlot >= 0) {
             const auto index = static_cast<std::size_t>(itemSlot);
             m_slotItem[index] = std::string(value);
             m_slotPickerOpen[index] = false;
+            m_attempts[index] = 0;
+            m_lastAttempt[index] = {};
+        } else {
+            const auto index = static_cast<std::size_t>(sourceSlot);
+            if (value == "auto") {
+                m_slotSource[index] = -1;
+            } else {
+                int parsed = -1;
+                for (const char ch : value) {
+                    if (ch < '0' || ch > '9') return false;
+                    if (parsed > 100) return false;
+                    parsed = parsed * 10 + (ch - '0');
+                }
+                if (parsed < static_cast<int>(bedrocktools::core::InventoryAccess::HotbarSlotCount) ||
+                    parsed >= static_cast<int>(bedrocktools::core::InventoryAccess::PlayerSlotCount)) return false;
+                m_slotSource[index] = parsed;
+            }
             m_attempts[index] = 0;
             m_lastAttempt[index] = {};
         }
@@ -219,6 +276,16 @@ void SmartInventoryModule::loadConfig(const nlohmann::json& json) {
         if (json.contains(key) && json[key].is_string()) {
             m_slotItem[index] = json[key].get<std::string>();
         }
+        const auto sourceKey = "slot" + std::to_string(index + 1) + "_source";
+        if (json.contains(sourceKey) && json[sourceKey].is_number_integer()) {
+            const int source = json[sourceKey].get<int>();
+            m_slotSource[index] =
+                source >= static_cast<int>(bedrocktools::core::InventoryAccess::HotbarSlotCount) &&
+                source < static_cast<int>(bedrocktools::core::InventoryAccess::PlayerSlotCount)
+                    ? source : -1;
+        } else {
+            m_slotSource[index] = -1;
+        }
         m_attempts[index] = 0;
         m_lastAttempt[index] = {};
     }
@@ -229,6 +296,7 @@ void SmartInventoryModule::saveConfig(nlohmann::json& json) {
     std::lock_guard lock(m_configMutex);
     for (std::size_t index = 0; index < m_slotItem.size(); ++index) {
         json["slot" + std::to_string(index + 1) + "_item"] = m_slotItem[index];
+        json["slot" + std::to_string(index + 1) + "_source"] = m_slotSource[index];
     }
 }
 
