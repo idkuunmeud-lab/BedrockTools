@@ -243,10 +243,12 @@ bool managerLooksValid(std::uintptr_t manager, const sdk::Player* player,
 
     std::uintptr_t vtable = 0;
     std::memcpy(&vtable, bytes, sizeof(vtable));
-    if (!inRange(vtable, ranges, false)) return false;
+    constexpr std::uintptr_t VtableBytes = sizeof(void*) * 5;
+    if (!inRange(vtable, ranges, false) ||
+        vtable > std::numeric_limits<std::uintptr_t>::max() - VtableBytes) return false;
     const auto vtableMap = std::find_if(ranges.begin(), ranges.end(), [&](const MapRange& range) {
         return range.minecraft && range.readable && !range.writable &&
-               vtable >= range.begin && vtable + sizeof(void*) * 5 <= range.end;
+               vtable >= range.begin && vtable + VtableBytes <= range.end;
     });
     if (vtableMap == ranges.end()) return false;
 
@@ -307,7 +309,7 @@ void* findManager(const sdk::Player* player) {
         totalScanned += length;
 
         for (std::uintptr_t address = (range.begin + 7) & ~std::uintptr_t{7};
-             address + ManagerSize <= range.end; address += 8) {
+             address <= range.end && range.end - address >= ManagerSize; address += 8) {
             std::uintptr_t owner = 0;
             std::memcpy(&owner, reinterpret_cast<const void*>(address + ManagerPlayerOffset), sizeof(owner));
             if (owner != playerAddress) continue;
