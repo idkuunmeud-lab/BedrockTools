@@ -126,6 +126,24 @@ bool InventoryAccess::snapshot(
     return true;
 }
 
+bool InventoryAccess::offhandSnapshot(const sdk::Player* player, InventorySlotSnapshot& slot) const {
+    slot = {};
+    if (!player || !m_getOffhandSlot) return false;
+    const void* stack = m_getOffhandSlot(player);
+    if (!stack || !isReadableRange(stack, ItemStackSize)) return false;
+
+    std::memcpy(slot.netIdVariant.data(),
+                static_cast<const std::byte*>(stack) + ItemStackNetIdVariant,
+                ItemStackNetIdVariantSize);
+    slot.auxValue = read<std::int16_t>(stack, ItemStackAuxValue);
+    const auto count = read<std::uint8_t>(stack, ItemStackCount);
+    if (!read<std::uint8_t>(stack, ItemStackValid) || count == 0) return true;
+
+    slot.identifier = stackIdentifier(stack);
+    slot.count = slot.identifier.empty() ? 0 : count;
+    return true;
+}
+
 int InventoryAccess::countItems(const sdk::Player* player, std::string_view identifierPart) const {
     if (!player) return 0;
     std::uintptr_t begin = 0;
