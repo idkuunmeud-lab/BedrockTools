@@ -363,11 +363,18 @@ std::uint8_t playerContainerName(std::size_t slot) {
     return slot < InventoryAccess::HotbarSlotCount ? HotbarContainer : InventoryContainer;
 }
 
-void fillSlotInfo(RawSlotInfo& output, std::uint8_t containerName, std::size_t slot,
+void fillSlotInfo(RawSlotInfo& output, std::uint8_t containerName, std::size_t playerSlot,
                   const InventorySlotSnapshot& snapshot) {
     output = {};
     output.fullContainerName[0] = containerName;
-    output.slot = static_cast<std::uint8_t>(slot);
+
+    // ItemStackRequest slot numbers are local to the named container:
+    // Hotbar is 0..8, while Inventory is 0..26. InventoryAccess snapshots
+    // use player-wide indices 9..35, so translate those before serializing.
+    const std::size_t containerSlot = containerName == InventoryContainer
+        ? playerSlot - InventoryAccess::HotbarSlotCount
+        : playerSlot;
+    output.slot = static_cast<std::uint8_t>(containerSlot);
     std::memcpy(output.netIdVariant.data(), snapshot.netIdVariant.data(), snapshot.netIdVariant.size());
 }
 }
