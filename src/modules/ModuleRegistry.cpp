@@ -12,6 +12,7 @@
 #include "hud/potcounter.hpp"
 #include "player/quickloot.hpp"
 #include "player/smartinventory.hpp"
+#include "player/autototem.hpp"
 #include "hud/reachcounter.hpp"
 #include "hud/breakindicator.hpp"
 #include "hud/playercoords.hpp"
@@ -47,7 +48,6 @@
 #include "visual/shulkerpreview.hpp"
 #include "visual/connectedglass.hpp"
 #include "player/skinstealer.hpp"
-#include "player/autogg.hpp"
 #include "misc/hiveutils.hpp"
 #include "visual/swingmodifier.hpp"
 
@@ -113,6 +113,7 @@ void registerAllModules() {
     registry.emplace<PotCounterModule>();
     registry.emplace<QuickLootModule>();
     registry.emplace<SmartInventoryModule>();
+    registry.emplace<AutoTotemModule>();
     registry.emplace<AutoSprintModule>();
     registry.emplace<WeatherChangerModule>();
     registry.emplace<NickModule>();
@@ -137,7 +138,6 @@ void registerAllModules() {
     registry.emplace<CinematicCameraModule>();
     registry.emplace<BreadcrumbsModule>();
     registry.emplace<SkinStealerModule>();
-    registry.emplace<AutoGG>();
     registry.emplace<HiveUtilsModule>();
     registry.emplace<LightOverlayModule>();
     registry.emplace<ShulkerPreviewModule>();

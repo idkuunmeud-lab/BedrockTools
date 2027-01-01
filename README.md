@@ -21,7 +21,7 @@ The source is public so people can study how a real LeviLauncher mod is structur
 
 **HUD:** ArmorHUD, Arrow Counter, Break Indicator, Chat Heads, Combo Display, Compass, Debug Menu, Keystrokes, Ping Counter, Player Coords, Pot Counter, PotionHUD, Reach Counter, Speed Display, Tablist, Totem Counter, World Time
 
-**Player:** AutoGG, AutoSprint, Nick, Quick Loot, Skin Stealer, Time Changer, Weather Changer
+**Player:** Auto Totem, AutoSprint, Nick, Quick Loot, Skin Stealer, Smart Inventory, Time Changer, Weather Changer
 
 **Misc:** Chat Timestamps, CPS Limiter, ForceGlobalRP, Hive Utils, No Disconnect, No Touch Border
 

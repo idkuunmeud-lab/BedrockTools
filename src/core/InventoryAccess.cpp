@@ -63,9 +63,22 @@ bool inventorySlots(const void* player, std::uintptr_t& begin, std::size_t& size
 std::string stackIdentifier(const void* stack) {
     if (!stack || !read<std::uint8_t>(stack, ItemStackValid) ||
         read<std::uint8_t>(stack, ItemStackCount) == 0) return {};
+
+    using GetRawNameIdFn = std::string (*)(const void*);
+    static GetRawNameIdFn getRawNameId = nullptr;
+    if (!getRawNameId) {
+        const auto address = memory::resolve(memory::SignatureId::ItemStackBaseGetRawNameId);
+        if (address) getRawNameId = reinterpret_cast<GetRawNameIdFn>(address);
+    }
+    if (getRawNameId) {
+        auto identifier = getRawNameId(stack);
+        if (!identifier.empty() && identifier.size() <= 128) return identifier;
+    }
+
     const void* counter = read<const void*>(stack, ItemStackItemCounter);
-    const void* item = counter ? read<const void*>(counter, 0) : nullptr;
-    if (!item) return {};
+    if (!counter || !isReadableRange(counter, sizeof(void*))) return {};
+    const void* item = read<const void*>(counter, 0);
+    if (!item || !isReadableRange(item, sizeof(void*))) return {};
     const auto address = memory::resolve(memory::SignatureId::ItemGetDescriptionId);
     if (!address) return {};
     using GetDescriptionIdFn = const std::string& (*)(const void*);
@@ -123,6 +136,30 @@ bool InventoryAccess::snapshot(
         slots[index].identifier = stackIdentifier(stack);
         slots[index].count = slots[index].identifier.empty() ? 0 : count;
     }
+    return true;
+}
+
+bool InventoryAccess::offhandSnapshot(const sdk::Player* player, InventorySlotSnapshot& slot) const {
+    slot = {};
+    if (!player || !m_getOffhandSlot) return false;
+    const void* stack = m_getOffhandSlot(player);
+    if (!stack || !isReadableRange(stack, ItemStackSize)) return false;
+
+    std::memcpy(slot.netIdVariant.data(),
+                static_cast<const std::byte*>(stack) + ItemStackNetIdVariant,
+                ItemStackNetIdVariantSize);
+    slot.auxValue = read<std::int16_t>(stack, ItemStackAuxValue);
+    const auto count = read<std::uint8_t>(stack, ItemStackCount);
+    const bool valid = read<std::uint8_t>(stack, ItemStackValid) != 0;
+    if (!valid) return count == 0;
+    if (count == 0) return true;
+
+    slot.identifier = stackIdentifier(stack);
+    if (slot.identifier.empty()) {
+        slot = {};
+        return false;
+    }
+    slot.count = count;
     return true;
 }
 
